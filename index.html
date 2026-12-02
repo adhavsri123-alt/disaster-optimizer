@@ -12,8 +12,12 @@
   --accent:#0284c7;--accent-cyan:#38bdf8;--accent-glow:rgba(56,189,248,0.25);
   --warn:#f97316;--crit:#ef4444;--safe:#10b981;
 }
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scrollbar-color:#1e293b #090d16;scrollbar-width:thin}
 *{box-sizing:border-box}
+::-webkit-scrollbar{width:7px;height:7px}
+::-webkit-scrollbar-track{background:#090d16}
+::-webkit-scrollbar-thumb{background:#1e293b;border-radius:999px}
+::-webkit-scrollbar-thumb:hover{background:#334155}
 body{
   margin:0;background:var(--bg);
   background-image:radial-gradient(ellipse 90% 50% at 50% -15%, rgba(14,165,233,0.12), transparent);
@@ -21,12 +25,12 @@ body{
   font-family:'Inter',system-ui,-apple-system,sans-serif;font-size:13px;letter-spacing:-0.01em;-webkit-font-smoothing:antialiased;
 }
 header{
-  display:flex;align-items:center;gap:14px;padding:12px 24px;border-bottom:1px solid var(--line);
-  background:rgba(15,23,42,0.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);flex-wrap:wrap;
+  display:flex;align-items:center;gap:10px 14px;padding:12px 24px;border-bottom:1px solid var(--line);
+  background:rgba(15,23,42,0.95);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);flex-wrap:wrap;position:relative;z-index:50;
 }
 h1{
   font-family:'Inter',sans-serif;font-weight:800;font-size:17px;letter-spacing:0.04em;margin:0;
-  display:flex;align-items:center;gap:10px;color:#fff;
+  display:flex;align-items:center;gap:10px;color:#fff;flex-shrink:0;
 }
 .brand-badge{
   background:linear-gradient(135deg,#0284c7,#38bdf8);color:#031326;font-size:11px;font-weight:900;
@@ -35,34 +39,72 @@ h1{
 h1 small{font-weight:500;font-size:12px;color:var(--mute);letter-spacing:0;border-left:1px solid var(--line);padding-left:10px;margin-left:2px}
 .live-pill{
   display:inline-flex;align-items:center;gap:6px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);
-  color:#34d399;font-size:10px;font-weight:700;padding:3px 9px;border-radius:999px;letter-spacing:0.05em;margin-left:4px;
+  color:#34d399;font-size:10px;font-weight:700;padding:4px 10px;border-radius:999px;letter-spacing:0.05em;white-space:nowrap;flex-shrink:0;
+}
+.backend-status-pill{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+  font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;
+  background:rgba(239,68,68,0.14);color:#fca5a5;border:1px solid rgba(239,68,68,0.35);
+  white-space:nowrap;flex-shrink:0;cursor:default;transition:all .2s ease;
 }
 .live-dot{width:6px;height:6px;background:#34d399;border-radius:50%;box-shadow:0 0 8px #34d399;animation:pulseDot 1.8s infinite}
 @keyframes pulseDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.35;transform:scale(0.8)}}
-nav{display:flex;gap:4px;margin-left:auto;overflow-x:auto}
-nav a{padding:6px 13px;border-radius:6px;color:var(--mute);text-decoration:none;white-space:nowrap;font-weight:600;font-size:12px;transition:all .18s}
+nav{display:flex;gap:4px;margin-left:auto;overflow-x:auto;flex-wrap:wrap;align-items:center}
+@media(max-width:1260px){nav{margin-left:0;flex-basis:100%;padding-top:4px;border-top:1px solid rgba(255,255,255,0.05)}}
+@media(max-width:720px){h1 small{display:none}}
+nav a{padding:6px 12px;border-radius:6px;color:var(--mute);text-decoration:none;white-space:nowrap;font-weight:600;font-size:12px;transition:all .18s}
 nav a:hover{color:#fff;background:rgba(255,255,255,0.06)}
 nav a.on{background:rgba(56,189,248,0.12);color:var(--accent-cyan);border:1px solid rgba(56,189,248,0.32)}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;padding:14px 24px}
+.kpis{display:grid;grid-template-columns:repeat(8,minmax(108px,1fr));gap:8px;padding:10px 24px 8px}
+@media(max-width:1180px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:620px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kpi{
-  background:linear-gradient(180deg,#131c31 0%,#0f172a 100%);border:1px solid var(--line);border-radius:10px;
-  padding:12px 16px;box-shadow:0 4px 18px rgba(0,0,0,0.25);position:relative;overflow:hidden;transition:border-color .2s,transform .2s;
+  background:linear-gradient(180deg,#131c31 0%,#0f172a 100%);border:1px solid rgba(148,163,184,0.16);border-radius:8px;
+  padding:8px 11px;box-shadow:0 3px 12px rgba(0,0,0,0.24), inset 0 1px 0 rgba(255,255,255,0.04);position:relative;overflow:hidden;transition:border-color .2s,transform .2s,box-shadow .2s;
 }
-.kpi:hover{border-color:rgba(56,189,248,0.35);transform:translateY(-1px)}
-.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(56,189,248,0.6),transparent)}
-.kpi span{display:block;color:var(--mute);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px}
-.kpi b{display:block;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:24px;color:#f8fafc;letter-spacing:-0.02em}
-.kpi i{display:block;margin-top:4px;font-style:normal;font-size:11px;color:var(--accent-cyan);font-weight:500}
-main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;padding:0 24px 24px}
-@media(max-width:900px){main{grid-template-columns:1fr}}
-#stage{position:relative;height:580px;border-radius:12px;overflow:hidden;background:#090d16;border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,0.45)}
+.kpi:hover{border-color:rgba(56,189,248,0.38);box-shadow:0 6px 18px rgba(0,0,0,0.36),0 0 12px rgba(56,189,248,0.08);transform:translateY(-1px)}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(56,189,248,0.55),transparent)}
+.kpi span{display:block;color:var(--mute);font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.055em;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi b{display:block;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:16.5px;font-variant-numeric:tabular-nums;color:#f8fafc;letter-spacing:-0.02em;line-height:1.15}
+.kpi i{display:block;margin-top:3px;font-style:normal;font-size:10px;color:var(--accent-cyan);font-weight:500;opacity:0.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scenario-bar{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:0 24px 10px;padding:8px 12px;border-radius:10px;background:linear-gradient(180deg,#121b30 0%,#0e1628 100%);border:1px solid rgba(148,163,184,0.18);box-shadow:0 4px 16px rgba(0,0,0,0.25)}
+.scen-label{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.07em;color:#94a3b8;white-space:nowrap}
+.scen-seg{display:inline-flex;gap:4px;background:#090e19;border:1px solid var(--line);border-radius:7px;padding:3px}
+.scen-btn{background:transparent;color:#94a3b8;border:1px solid transparent;border-radius:5px;padding:5px 11px;font-size:11px;font-weight:700;letter-spacing:0.04em;box-shadow:none;cursor:pointer;transition:all .15s ease}
+.scen-btn:hover{background:rgba(56,189,248,0.1);color:#fff;border-color:rgba(56,189,248,0.3);transform:none;box-shadow:none}
+.scen-btn.on{background:rgba(2,132,199,0.26);color:#38bdf8;border-color:rgba(56,189,248,0.65);box-shadow:0 0 10px rgba(56,189,248,0.18)}
+.scen-info{display:flex;align-items:center;gap:8px;flex:1;min-width:220px;font-size:11.5px;color:#cbd5e1;line-height:1.35}
+.scen-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.32);color:#7dd3fc;white-space:nowrap}
+.scen-badge.blocked{background:rgba(249,115,22,0.14);border-color:rgba(249,115,22,0.4);color:#fdba74}
+main{display:grid;grid-template-columns:minmax(0,1fr) 365px;gap:14px;padding:0 24px 14px;align-items:start}
+@media(max-width:1020px){main{grid-template-columns:1fr}}
+#stage{position:relative;height:calc(100vh - 200px);min-height:540px;max-height:840px;border-radius:12px;overflow:hidden;background:#090d16;border:1px solid rgba(148,163,184,0.18);box-shadow:0 14px 34px rgba(0,0,0,0.5)}
 #stage canvas{display:block;width:100%;height:100%}
-#tip{position:absolute;left:14px;bottom:14px;background:rgba(9,13,22,0.9);border:1px solid rgba(255,255,255,0.1);backdrop-filter:blur(10px);color:#e2e8f0;padding:7px 12px;border-radius:8px;font-size:11px;font-weight:500;pointer-events:none}
-#legend{position:absolute;right:14px;top:14px;background:rgba(9,13,22,0.9);border:1px solid rgba(255,255,255,0.1);backdrop-filter:blur(10px);color:#e2e8f0;padding:10px 14px;border-radius:8px;font-size:11px;font-weight:600;line-height:1.8}
-#legend s{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:8px;text-decoration:none;box-shadow:0 0 6px currentColor}
-aside{display:flex;flex-direction:column;gap:14px}
-.card{background:linear-gradient(180deg,#131c31 0%,#0f172a 100%);border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:0 4px 18px rgba(0,0,0,0.25)}
-.card h2{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#f1f5f9;margin:0 0 10px}
+#tip{position:absolute;left:14px;bottom:14px;background:rgba(9,13,22,0.92);border:1px solid rgba(148,163,184,0.2);backdrop-filter:blur(10px);color:#e2e8f0;padding:6px 11px;border-radius:8px;font-size:11px;font-weight:500;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,0.45)}
+#legend{position:absolute;right:14px;top:14px;background:rgba(9,13,22,0.92);border:1px solid rgba(148,163,184,0.2);backdrop-filter:blur(10px);color:#e2e8f0;padding:9px 13px;border-radius:10px;font-size:10.5px;font-weight:600;line-height:1.75;box-shadow:0 6px 20px rgba(0,0,0,0.45)}
+#legend s{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;text-decoration:none;box-shadow:0 0 6px currentColor;vertical-align:middle}
+aside{display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 200px);overflow-y:auto;padding-right:2px}
+@media(max-width:1020px){aside{max-height:none;overflow-y:visible}}
+.aside-tabs{display:flex;gap:4px;background:#090e19;border:1px solid rgba(148,163,184,0.18);border-radius:8px;padding:3px;position:sticky;top:0;z-index:10}
+.aside-tab{flex:1;background:transparent;color:#94a3b8;border:1px solid transparent;border-radius:6px;padding:6px 8px;font-size:11px;font-weight:700;cursor:pointer;box-shadow:none;transition:all .15s ease}
+.aside-tab:hover{color:#fff;background:rgba(255,255,255,0.05);transform:none;box-shadow:none}
+.aside-tab.on{background:rgba(56,189,248,0.16);color:#38bdf8;border-color:rgba(56,189,248,0.4)}
+.aside-pane{display:none;flex-direction:column;gap:10px}
+.aside-pane.on{display:flex}
+.card{background:linear-gradient(180deg,#131c31 0%,#0f172a 100%);border:1px solid rgba(148,163,184,0.16);border-radius:10px;padding:12px 13px;box-shadow:0 6px 20px rgba(0,0,0,0.28),inset 0 1px 0 rgba(255,255,255,0.03);transition:border-color .2s}
+.card:hover{border-color:rgba(56,189,248,0.26)}
+.card h2{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:#f1f5f9;margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:space-between;gap:6px}
+.fleet-status-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.fleet-stat-pill{background:#090e19;border:1px solid rgba(148,163,184,0.16);border-radius:7px;padding:6px 8px;text-align:center}
+.fleet-stat-pill b{display:block;font-family:'JetBrains Mono',monospace;font-size:13px;color:#f8fafc}
+.fleet-stat-pill span{display:block;font-size:9.5px;color:#94a3b8;text-transform:uppercase;letter-spacing:.04em}
+.inc-list{display:flex;flex-direction:column;gap:5px;max-height:175px;overflow-y:auto}
+.inc-item{background:#090e19;border:1px solid rgba(148,163,184,0.14);border-radius:7px;padding:6px 8px;font-size:11px;display:flex;flex-direction:column;gap:2px}
+.inc-item-top{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:700;color:#f1f5f9}
+.inc-tag{font-size:9.5px;font-weight:800;padding:1px 6px;border-radius:999px;text-transform:uppercase}
+.inc-tag.active{background:rgba(239,68,68,0.2);color:#fca5a5;border:1px solid rgba(239,68,68,0.45)}
+.inc-tag.elev{background:rgba(234,179,8,0.2);color:#fde047;border:1px solid rgba(234,179,8,0.45)}
+.inc-tag.done{background:rgba(16,185,129,0.16);color:#6ee7b7;border:1px solid rgba(16,185,129,0.4)}
 label{display:block;font-size:11px;font-weight:600;color:var(--mute);margin:8px 0 3px;text-transform:uppercase;letter-spacing:0.05em}
 select,input[type=range],input[type=number]{width:100%}
 select,input[type=number]{background:#090e19;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px 10px;font-family:inherit;font-size:12px;transition:border-color .2s,box-shadow .2s}
@@ -126,26 +168,53 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(
 .d-bar.fill-crit{background:#ef4444;box-shadow:0 0 10px rgba(239,68,68,0.85);animation:critBar .8s infinite alternate}
 @keyframes critBar{0%{opacity:.6}100%{opacity:1;filter:brightness(1.3)}}
 .msg-inc{margin-top:8px;padding:6px 9px;border-radius:6px;background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.35);color:#fca5a5;font-size:11px;font-weight:600;display:flex;align-items:center;gap:6px}
-/* --- Floating Building Location Pins (Green / Yellow / Red) --- */
-#pinsLayer{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:35}
-.bldg-pin{position:absolute;transform:translate(-50%,-100%) translateY(-6px);pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:5px;padding:3px 8px 3px 6px;border-radius:999px;font-family:'Inter',system-ui,sans-serif;font-size:10px;font-weight:700;letter-spacing:0.02em;background:rgba(9,13,22,0.88);border:1px solid rgba(255,255,255,0.15);box-shadow:0 4px 14px rgba(0,0,0,0.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 0.18s cubic-bezier(0.16,1,0.3,1),box-shadow 0.18s,border-color 0.2s,opacity 0.2s;white-space:nowrap;user-select:none}
-.bldg-pin:hover{transform:translate(-50%,-100%) translateY(-9px) scale(1.1);z-index:45}
-.bldg-pin::after{content:'';position:absolute;bottom:-4px;left:50%;transform:translateX(-50%) rotate(45deg);width:7px;height:7px;background:rgba(9,13,22,0.95);border-right:1px solid inherit;border-bottom:1px solid inherit}
-.pin-beacon{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+/* --- Building Location Labels (Green / Yellow / Red) --- */
+#pinsLayer{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:35;overflow:hidden}
+.bldg-pin{position:absolute;left:0;top:0;will-change:transform;pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;border-radius:8px;font-family:'Inter',system-ui,sans-serif;font-size:11px;font-weight:600;letter-spacing:0.015em;line-height:1.2;background:rgba(9,14,26,0.94);border:1px solid rgba(148,163,184,0.24);box-shadow:0 4px 14px rgba(0,0,0,0.68),inset 0 1px 0 rgba(255,255,255,0.06);transition:border-color 0.2s,box-shadow 0.2s,opacity 0.16s;white-space:nowrap;user-select:none}
+.bldg-pin:hover{border-color:rgba(56,189,248,0.85);box-shadow:0 6px 20px rgba(0,0,0,0.85),0 0 14px rgba(56,189,248,0.35);z-index:55}
+.bldg-pin::after{content:'';position:absolute;bottom:-4px;left:50%;transform:translateX(-50%) rotate(45deg);width:7px;height:7px;background:rgba(9,14,26,0.96);border-right:1px solid inherit;border-bottom:1px solid inherit}
+.pin-beacon{width:8px;height:8px;border-radius:50%;flex-shrink:0;border:1.5px solid rgba(255,255,255,0.3)}
+.pin-title{display:inline-flex;align-items:center;gap:5px;text-shadow:0 1px 2px rgba(0,0,0,0.85)}
+.pin-icon{font-size:11px;line-height:1}
+.pin-sev{font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:700;padding:1px 5px;border-radius:4px;letter-spacing:0.04em;margin-left:2px}
 /* Green: Normal / Secure / 0 incidents */
-.bldg-pin.pin-green{border-color:rgba(16,185,129,0.45);color:#d1fae5;box-shadow:0 2px 10px rgba(0,0,0,0.5),0 0 10px rgba(16,185,129,0.2)}
-.bldg-pin.pin-green::after{border-right-color:rgba(16,185,129,0.45);border-bottom-color:rgba(16,185,129,0.45)}
-.bldg-pin.pin-green .pin-beacon{background:#10b981;box-shadow:0 0 7px #10b981}
+.bldg-pin.pin-green{border-color:rgba(16,185,129,0.48);color:#e2f8ef;box-shadow:0 4px 12px rgba(0,0,0,0.62),0 0 8px rgba(16,185,129,0.16)}
+.bldg-pin.pin-green::after{border-right-color:rgba(16,185,129,0.48);border-bottom-color:rgba(16,185,129,0.48)}
+.bldg-pin.pin-green .pin-beacon{background:#10b981;box-shadow:0 0 6px rgba(16,185,129,0.85)}
+.bldg-pin.pin-green .pin-sev{display:none}
 /* Yellow: Elevated / Moderate Emergency (1-3) */
-.bldg-pin.pin-yellow{border-color:rgba(234,179,8,0.65);color:#fef9c3;box-shadow:0 2px 12px rgba(0,0,0,0.5),0 0 12px rgba(234,179,8,0.35)}
-.bldg-pin.pin-yellow::after{border-right-color:rgba(234,179,8,0.65);border-bottom-color:rgba(234,179,8,0.65)}
+.bldg-pin.pin-yellow{border-color:rgba(234,179,8,0.78);color:#fef9c3;z-index:42;box-shadow:0 4px 14px rgba(0,0,0,0.7),0 0 12px rgba(234,179,8,0.28)}
+.bldg-pin.pin-yellow::after{border-right-color:rgba(234,179,8,0.78);border-bottom-color:rgba(234,179,8,0.78)}
 .bldg-pin.pin-yellow .pin-beacon{background:#facc15;box-shadow:0 0 9px #facc15;animation:pulseBeaconYellow 1.5s infinite}
-@keyframes pulseBeaconYellow{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.4;transform:scale(0.8)}}
+.bldg-pin.pin-yellow .pin-sev{background:rgba(234,179,8,0.22);color:#fde047;border:1px solid rgba(250,204,21,0.45)}
+@keyframes pulseBeaconYellow{0%,100%{opacity:1}50%{opacity:0.45}}
 /* Red: Critical / High Emergency (4-5) */
-.bldg-pin.pin-red{border-color:rgba(239,68,68,0.85);color:#fee2e2;box-shadow:0 2px 14px rgba(0,0,0,0.6),0 0 16px rgba(239,68,68,0.55);animation:pulsePinRed 1.2s infinite}
-.bldg-pin.pin-red::after{border-right-color:rgba(239,68,68,0.85);border-bottom-color:rgba(239,68,68,0.85)}
-.bldg-pin.pin-red .pin-beacon{background:#ef4444;box-shadow:0 0 12px #ef4444}
-@keyframes pulsePinRed{0%,100%{transform:translate(-50%,-100%) translateY(-6px) scale(1);box-shadow:0 2px 14px rgba(0,0,0,0.6),0 0 16px rgba(239,68,68,0.55)}50%{transform:translate(-50%,-100%) translateY(-7px) scale(1.05);box-shadow:0 4px 18px rgba(0,0,0,0.8),0 0 24px rgba(239,68,68,0.8)}}
+.bldg-pin.pin-red{border-color:rgba(239,68,68,0.9);color:#fee2e2;z-index:48;box-shadow:0 4px 16px rgba(0,0,0,0.75),0 0 16px rgba(239,68,68,0.45);animation:pulsePinRed 1.4s infinite}
+.bldg-pin.pin-red::after{border-right-color:rgba(239,68,68,0.9);border-bottom-color:rgba(239,68,68,0.9)}
+.bldg-pin.pin-red .pin-beacon{background:#ef4444;box-shadow:0 0 10px #ef4444}
+.bldg-pin.pin-red .pin-sev{background:rgba(239,68,68,0.28);color:#fecaca;border:1px solid rgba(248,113,113,0.55)}
+@keyframes pulsePinRed{0%,100%{box-shadow:0 4px 16px rgba(0,0,0,0.72),0 0 14px rgba(239,68,68,0.45)}50%{box-shadow:0 6px 22px rgba(0,0,0,0.85),0 0 24px rgba(239,68,68,0.75)}}
+.map-cam-bar{position:absolute;left:14px;top:14px;z-index:45;display:inline-flex;align-items:center;gap:4px;padding:4px;border-radius:10px;background:rgba(9,14,26,0.92);border:1px solid rgba(56,189,248,0.34);box-shadow:0 6px 18px rgba(0,0,0,0.55)}
+.cam-ctrl-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:5px 9px;min-width:30px;height:28px;border-radius:6px;font-size:11px;font-weight:700;background:rgba(255,255,255,0.04);color:#e2e8f0;border:1px solid rgba(148,163,184,0.18);box-shadow:none;cursor:pointer;transition:all .15s ease}
+.cam-ctrl-btn:hover{background:rgba(2,132,199,0.32);color:#fff;border-color:rgba(56,189,248,0.7);transform:none;box-shadow:none}
+.cam-ctrl-btn:active{transform:scale(0.96)}
+.opt-viz-wrap{display:flex;flex-direction:column;gap:8px;font-size:11.5px;line-height:1.45;color:#cbd5e1}
+.opt-pill-row{display:flex;flex-wrap:wrap;gap:6px}
+.opt-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;font-size:10.5px;font-weight:700;background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.28);color:#7dd3fc}
+.opt-chip.warn{background:rgba(249,115,22,0.12);border-color:rgba(249,115,22,0.35);color:#fdba74}
+.opt-chip.ok{background:rgba(16,185,129,0.12);border-color:rgba(16,185,129,0.35);color:#6ee7b7}
+.opt-step-list{display:flex;flex-direction:column;gap:6px;max-height:210px;overflow-y:auto;padding-right:2px}
+.opt-step{background:#090e19;border:1px solid rgba(148,163,184,0.14);border-radius:7px;padding:7px 9px}
+.opt-step-top{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:700;color:#f1f5f9;margin-bottom:3px}
+.opt-step-sub{font-size:10.5px;color:#94a3b8}
+.opt-cap-bar{height:5px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;margin-top:4px}
+.opt-cap-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#0284c7,#38bdf8);transition:width .25s ease}
+.cmp-verdict{padding:10px 13px;border-radius:8px;font-size:12px;line-height:1.5;margin-bottom:12px;border:1px solid rgba(56,189,248,0.32);background:rgba(56,189,248,0.09);color:#e0f2fe}
+.cmp-verdict.equal{border-color:rgba(148,163,184,0.35);background:rgba(148,163,184,0.1);color:#e2e8f0}
+.cmp-alloc-grid{display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px}
+.cmp-alloc-row{background:#090e19;border:1px solid rgba(148,163,184,0.16);border-radius:8px;padding:9px 11px;font-size:11.5px}
+.cmp-alloc-cols{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.cmp-alloc-box{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:6px;padding:6px 8px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 
 /* --- Access Authentication Gateway Modal --- */
@@ -452,7 +521,8 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(
   border: 1px solid rgba(56, 189, 248, 0.35);
   border-radius: 8px;
   padding: 4px 10px;
-  margin-left: 8px;
+  margin-left: 0;
+  flex-shrink: 0;
   box-shadow: 0 2px 8px rgba(0,0,0,0.3);
 }
 .prof-role-badge {
@@ -537,8 +607,9 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(
 .presence-bar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
-  margin-left: 8px;
+  margin-left: 0;
 }
 .presence-pill {
   display: inline-flex;
@@ -588,6 +659,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(
 
 /* --- Viewer Mode: Model & Hover Telemetry Only --- */
 body.mode-viewer .kpis,
+body.mode-viewer .scenario-bar,
 body.mode-viewer aside,
 body.mode-viewer .note,
 body.mode-viewer nav[aria-label="Pages"],
@@ -799,7 +871,7 @@ body.mode-viewer #stage {
         <label for="aEmail">Admin Command Email <span class="req">*</span></label>
         <div class="input-wrap">
           <span class="input-icon">✉️</span>
-          <input type="email" id="aEmail" required placeholder="admin.dispatch@dayanandasagar.edu" autocomplete="email">
+          <input type="email" id="aEmail" required placeholder="Enter authorized admin email" autocomplete="email">
         </div>
       </div>
 
@@ -845,17 +917,6 @@ body.mode-viewer #stage {
     </div>
     <button type="button" class="prof-switch-btn" id="profSwitchBtn" title="Switch User / Re-authenticate">Switch Profile</button>
   </div>
-  <!-- Live Active Presence Bar in Top Column -->
-  <div id="presenceBar" class="presence-bar">
-    <div id="viewerPresencePill" class="presence-pill viewer-pres" style="display:none;">
-      <span class="pres-dot viewer-dot"></span>
-      <span class="pres-txt" id="viewerPresTxt">👁️ Viewer joined</span>
-    </div>
-    <div id="adminPresencePill" class="presence-pill admin-pres" style="display:none;">
-      <span class="pres-dot admin-dot"></span>
-      <span class="pres-txt" id="adminPresTxt">🛡️ Admin is also viewing</span>
-    </div>
-  </div>
   <nav aria-label="Pages"><a class="on" href="#">Overview</a><a href="#">Incidents</a><a href="#">Map</a><a href="#">Optimization</a><a href="#">Analytics</a><a href="#">Reports</a><a href="#">Settings</a></nav>
 </header>
 
@@ -870,9 +931,30 @@ body.mode-viewer #stage {
 <div class="kpi"><span>Runtime &amp; Feasibility</span><b id="k_feas">-</b><i id="k_feas2">Status</i></div>
 </section>
 
+<section class="scenario-bar" id="scenarioBar">
+  <span class="scen-label">Scenario</span>
+  <div class="scen-seg" id="scenSelector">
+    <button type="button" class="scen-btn" data-scen="ALPHA">ALPHA</button>
+    <button type="button" class="scen-btn" data-scen="BETA">BETA</button>
+    <button type="button" class="scen-btn" data-scen="GAMMA">GAMMA</button>
+    <button type="button" class="scen-btn" data-scen="RANDOM">RANDOM</button>
+  </div>
+  <div class="scen-info" id="scenarioInfoText">
+    <span class="scen-badge" id="scenarioBadge">STANDBY</span>
+    <span id="scenarioDescText">Select ALPHA, BETA, GAMMA, or RANDOM to dispatch a campus disaster scenario.</span>
+  </div>
+  <button type="button" class="alt" id="scenClearBtn" style="padding:5px 10px;font-size:11px;">Clear All</button>
+</section>
+
 <main>
-<div id="stage"><div id="tip">Drag to rotate · scroll to zoom · hover building or pin for live status · click to select</div>
-<div id="legend"><s style="background:#ef4444"></s>Incident<br><s style="background:#38bdf8"></s>Ambulance<br><s style="background:#f97316"></s>Fire truck<br><s style="background:#a78bfa"></s>Security</div>
+<div id="stage"><div id="tip">Drag to rotate · Shift+drag to pan · scroll to zoom · click building to focus</div>
+<div class="map-cam-bar" role="toolbar" aria-label="3D Camera Controls">
+  <button type="button" id="zoomInBtn" class="cam-ctrl-btn" title="Zoom In (+)">+</button>
+  <button type="button" id="zoomOutBtn" class="cam-ctrl-btn" title="Zoom Out (-)">−</button>
+  <button type="button" id="resetCamBtn" class="cam-ctrl-btn" title="Reset Camera to default view">↺ Reset</button>
+  <button type="button" id="fitCampusBtn" class="cam-ctrl-btn" title="Fit Entire Campus in viewport">⤢ Fit Campus</button>
+</div>
+<div id="legend"><s style="background:#ef4444"></s>Incident<br><s style="background:#38bdf8"></s>Ambulance<br><s style="background:#f97316"></s>Fire truck<br><s style="background:#a78bfa"></s>Security<br><s style="background:#0ea5e9"></s>Vehicle road<br><s style="background:#94a3b8;box-shadow:none"></s>Pedestrian path</div>
 <div id="pinsLayer"></div>
 <!-- Animated Building Hover Message Box -->
 <div id="bldgMsgBox" class="bldg-msgbox">
@@ -892,79 +974,111 @@ body.mode-viewer #stage {
 </div>
 </div>
 <aside>
-<div class="card"><h2>Report incident</h2>
-<label>Location (click map or choose)</label><select id="loc"></select>
-<label>Type</label><select id="typ"><option>Fire</option><option>Medical</option><option>Accident</option><option>Flood</option></select>
-<label>Severity: <span id="sv">3</span></label><input id="sev" type="range" min="1" max="5" value="3">
-<label>People affected</label><input id="ppl" type="number" value="10" min="1">
-<div class="row"><button id="add">Add incident</button><button class="alt" id="rnd">Random</button></div></div>
-
-<div class="card"><h2>Fleet inventory &amp; capacity</h2>
-<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
-  <div>
-    <label style="margin:0 0 2px;">Ambulance</label>
-    <input id="cfgAmb" type="number" min="1" max="8" value="3" style="padding:4px 6px;">
-  </div>
-  <div>
-    <label style="margin:0 0 2px;">Fire Truck</label>
-    <input id="cfgFire" type="number" min="1" max="6" value="2" style="padding:4px 6px;">
-  </div>
-  <div>
-    <label style="margin:0 0 2px;">Security</label>
-    <input id="cfgSec" type="number" min="1" max="6" value="2" style="padding:4px 6px;">
-  </div>
-</div>
-<button id="applyFleet" class="alt" style="width:100%;margin-top:8px;">Update Fleet Capacity</button>
+<div class="aside-tabs" role="tablist" aria-label="Workspace Sections">
+  <button type="button" class="aside-tab on" data-pane="ops">🚨 Operations</button>
+  <button type="button" class="aside-tab" data-pane="opt">⚡ Optimizer</button>
+  <button type="button" class="aside-tab" data-pane="rep">📋 Feed &amp; Reports</button>
 </div>
 
-<div class="card"><h2>Optimizer &amp; Solver</h2>
-<div class="seg" id="mode"><button class="on" data-m="greedy">Greedy</button><button data-m="qubo">QUBO Solver</button><button data-m="compare" style="color:#38bdf8;font-weight:700;">⚖️ Compare Both</button></div>
-<div class="row">
-  <button class="alt" data-s="ALPHA">ALPHA</button>
-  <button class="alt" data-s="BETA">BETA</button>
-  <button class="alt" data-s="GAMMA">GAMMA</button>
-  <button class="alt" data-s="STRESS" style="color:#ef4444;font-weight:700;border-color:rgba(239,68,68,0.4);">STRESS</button>
-  <button class="alt" data-s="AUDITORIUM">AUDITORIUM</button>
-  <button class="alt" data-s="AUTO">AUTO</button>
-  <button class="alt" data-s="LIBRARY">LIBRARY</button>
-  <button class="alt" data-s="MGMT">MGMT</button>
-  <button class="alt" data-s="HOSPITAL">HOSPITAL</button>
-  <button class="alt" data-s="AMENITY">AMENITY</button>
-  <button class="alt" data-s="ELECTRONICS">ELECTRONICS</button>
-  <button class="alt" data-s="BLOCK22">BLOCK 22</button>
-  <button class="alt" id="clr">Clear</button>
-</div>
-
-<details style="margin-top:10px;background:#090e19;border:1px solid #1e293b;border-radius:8px;padding:8px 10px;">
-  <summary style="font-size:11px;font-weight:700;color:#38bdf8;cursor:pointer;user-select:none;">⚙️ QUBO Solver Parameters</summary>
-  <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;font-size:11px;">
-    <div>
-      <label style="margin:0 0 2px;">Allocation Levels (Binary Variables)</label>
-      <div style="color:#38bdf8;font-family:'JetBrains Mono',monospace;font-size:11px;">0% · 33% · 66% · 100%</div>
+<div class="aside-pane on" id="pane-ops">
+  <div class="card"><h2>Incident Reporting</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div><label style="margin-top:2px;">Location</label><select id="loc"></select></div>
+      <div><label style="margin-top:2px;">Type</label><select id="typ"><option>Fire</option><option>Medical</option><option>Accident</option><option>Flood</option></select></div>
     </div>
-    <div>
-      <label style="margin:0 0 2px;">Unmet Demand Penalty (W_unmet): <span id="vWunmet">250</span></label>
-      <input type="range" id="paramWunmet" min="50" max="500" value="250" step="10">
+    <div style="display:grid;grid-template-columns:1fr 90px;gap:8px;align-items:end;">
+      <div><label>Severity: <span id="sv">3</span></label><input id="sev" type="range" min="1" max="5" value="3"></div>
+      <div><label>People</label><input id="ppl" type="number" value="10" min="1"></div>
     </div>
-    <div>
-      <label style="margin:0 0 2px;">Travel Time Weight (W_time): <span id="vWtime">1.0</span></label>
-      <input type="range" id="paramWtime" min="0.2" max="4.0" value="1.0" step="0.2">
-    </div>
-    <div>
-      <label style="margin:0 0 2px;">Simulated Annealing Sweeps: <span id="vSweeps">250</span></label>
-      <input type="range" id="paramSweeps" min="50" max="600" value="250" step="25">
-    </div>
-    <div style="display:flex;align-items:center;gap:6px;margin-top:2px;">
-      <input type="checkbox" id="paramFeasRepair" checked style="width:auto;accent-color:#38bdf8;">
-      <label for="paramFeasRepair" style="margin:0;cursor:pointer;color:#e2e8f0;font-size:11px;">Feasibility Repair Pass (Guarantees Feasibility)</label>
-    </div>
+    <div class="row" style="margin-top:8px;"><button id="add" style="flex:1;">Add incident</button><button class="alt" id="rnd">Random</button><button class="alt" id="clr">Clear</button></div>
   </div>
-</details>
+
+  <div class="card"><h2>Fleet Inventory &amp; Capacity <span id="fleetReadyBadge" style="font-size:10px;color:#34d399;font-weight:700;">100% Ready</span></h2>
+    <div class="fleet-status-grid" id="fleetStatusGrid">
+      <div class="fleet-stat-pill"><b id="availAmb">3/3</b><span>Amb Avail</span></div>
+      <div class="fleet-stat-pill"><b id="availFire">2/2</b><span>Fire Avail</span></div>
+      <div class="fleet-stat-pill"><b id="availSec">2/2</b><span>Sec Avail</span></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+      <div><label style="margin:0 0 2px;">Ambulance</label><input id="cfgAmb" type="number" min="1" max="8" value="3" style="padding:4px 6px;"></div>
+      <div><label style="margin:0 0 2px;">Fire Truck</label><input id="cfgFire" type="number" min="1" max="6" value="2" style="padding:4px 6px;"></div>
+      <div><label style="margin:0 0 2px;">Security</label><input id="cfgSec" type="number" min="1" max="6" value="2" style="padding:4px 6px;"></div>
+    </div>
+    <button id="applyFleet" class="alt" style="width:100%;margin-top:8px;padding:6px 10px;">Update Fleet Capacity</button>
+  </div>
+
+  <div class="card"><h2>Current Scenario &amp; Incidents <span id="incCountBadge" style="font-size:10px;color:#38bdf8;font-weight:700;">0 Active</span></h2>
+    <div id="incidentStatusList" class="inc-list"><div style="color:#94a3b8;font-size:11px;">All campus sectors normal. No active incidents.</div></div>
+  </div>
 </div>
 
-<div class="card"><h2>Live feed</h2><ul id="feed"></ul></div>
+<div class="aside-pane" id="pane-opt">
+  <div class="card"><h2>Optimizer &amp; Solver</h2>
+    <div class="seg" id="mode"><button class="on" data-m="greedy">Greedy</button><button data-m="qubo">QUBO Solver</button><button data-m="compare" style="color:#38bdf8;font-weight:700;">⚖️ Compare Both</button></div>
+
+    <details id="quboParamsDetails" style="margin-top:8px;background:#090e19;border:1px solid #1e293b;border-radius:8px;padding:7px 9px;">
+      <summary style="font-size:11px;font-weight:700;color:#38bdf8;cursor:pointer;user-select:none;">⚙️ QUBO Solver Parameters</summary>
+      <div style="margin-top:7px;display:flex;flex-direction:column;gap:6px;font-size:11px;">
+        <div>
+          <label style="margin:0 0 2px;">Allocation Levels (Binary Variables)</label>
+          <div style="color:#38bdf8;font-family:'JetBrains Mono',monospace;font-size:11px;">0% · 33% · 66% · 100%</div>
+        </div>
+        <div>
+          <label style="margin:0 0 2px;">Unmet Demand Penalty (W_unmet): <span id="vWunmet">250</span></label>
+          <input type="range" id="paramWunmet" min="50" max="500" value="250" step="10">
+        </div>
+        <div>
+          <label style="margin:0 0 2px;">Travel Time Weight (W_time): <span id="vWtime">1.0</span></label>
+          <input type="range" id="paramWtime" min="0.2" max="4.0" value="1.0" step="0.2">
+        </div>
+        <div>
+          <label style="margin:0 0 2px;">Simulated Annealing Sweeps: <span id="vSweeps">250</span></label>
+          <input type="range" id="paramSweeps" min="50" max="600" value="250" step="25">
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:2px;">
+          <input type="checkbox" id="paramFeasRepair" checked style="width:auto;accent-color:#38bdf8;">
+          <label for="paramFeasRepair" style="margin:0;cursor:pointer;color:#e2e8f0;font-size:11px;">Feasibility Repair Pass (Guarantees Feasibility)</label>
+        </div>
+      </div>
+    </details>
+
+    <details style="margin-top:8px;background:#090e19;border:1px solid #1e293b;border-radius:8px;padding:7px 9px;">
+      <summary style="font-size:11px;font-weight:700;color:#cbd5e1;cursor:pointer;user-select:none;">🧭 Additional Campus Stress &amp; Hub Presets</summary>
+      <div class="row" style="margin-top:8px;">
+        <button class="alt" data-s="ALPHA">ALPHA</button>
+        <button class="alt" data-s="BETA">BETA</button>
+        <button class="alt" data-s="GAMMA">GAMMA</button>
+        <button class="alt" data-s="STRESS" style="color:#ef4444;font-weight:700;border-color:rgba(239,68,68,0.4);">STRESS</button>
+        <button class="alt" data-s="AUDITORIUM">AUDITORIUM</button>
+        <button class="alt" data-s="AUTO">AUTO</button>
+        <button class="alt" data-s="LIBRARY">LIBRARY</button>
+        <button class="alt" data-s="MGMT">MGMT</button>
+        <button class="alt" data-s="HOSPITAL">HOSPITAL</button>
+        <button class="alt" data-s="AMENITY">AMENITY</button>
+        <button class="alt" data-s="ELECTRONICS">ELECTRONICS</button>
+        <button class="alt" data-s="BLOCK22">BLOCK 22</button>
+      </div>
+    </details>
+  </div>
+
+  <div class="card" id="optBreakdownCard">
+    <h2>Optimization Breakdown <button type="button" class="alt" id="quickCompareBtn" style="padding:2px 8px;font-size:10px;color:#38bdf8;">⚖️ Compare</button></h2>
+    <div id="optBreakdownBody" class="opt-viz-wrap"><div style="color:#94a3b8;font-size:11px;">Select ALPHA, BETA, GAMMA, or RANDOM to inspect step-by-step Greedy prioritization and QUBO constraint optimization.</div></div>
+  </div>
+</div>
+
+<div class="aside-pane" id="pane-rep">
+  <div class="card"><h2>Detailed Analytics &amp; Reports</h2>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+      <button type="button" id="openCompareReportBtn" style="flex:1;padding:6px 10px;font-size:11px;">⚖️ Solver Comparison</button>
+      <button type="button" class="alt" id="openExplainReportBtn" style="flex:1;padding:6px 10px;font-size:11px;">🧠 XAI Explainability</button>
+    </div>
+    <div id="analyticsSummaryBox" style="font-size:11px;color:#94a3b8;line-height:1.5;">Dispatch a scenario to inspect detailed comparative metrics and per-emergency allocation explanations.</div>
+  </div>
+  <div class="card"><h2>Live Operations Feed</h2><ul id="feed"></ul></div>
+</div>
 </aside></main>
-<p class="note">Prototype with demo data. Incident intake is a manual form for now; the optimizer only needs an Emergency object, so sensor feeds can replace it later. The QUBO toggle uses a placeholder joint optimizer until Stage 3 connects the Python backend.</p>
+<details class="note" style="cursor:pointer;"><summary style="font-weight:600;color:#64748b;">About Solace Architecture &amp; Solver Notes</summary><p style="margin:6px 0 0;">Connected to the Python FastAPI backend (`server.py`, port 8000) for Greedy (`baseline.py`) and classical CPU Simulated Annealing QUBO (`qubo.py`, `neal.SimulatedAnnealingSampler`), with local 3D dispatch fallback for custom or offline scenarios.</p></details>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -992,12 +1106,53 @@ const SPEED=14; // scene units per sim second
 const stage=document.getElementById('stage');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x090d16);scene.fog=new THREE.Fog(0x090d16,140,380);
 const cam=new THREE.PerspectiveCamera(50,1,.1,2000);
-const rend=new THREE.WebGLRenderer({antialias:true});rend.setPixelRatio(Math.min(devicePixelRatio,2));stage.appendChild(rend.domElement);
-scene.add(new THREE.AmbientLight(0x94a9c9,.85));const sun=new THREE.DirectionalLight(0xffffff,.85);sun.position.set(80,200,60);scene.add(sun);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(260,260),new THREE.MeshLambertMaterial({color:0x0d1322}));ground.rotation.x=-Math.PI/2;ground.position.set(0,-.01,0);scene.add(ground);
-const grid=new THREE.GridHelper(260,26,0x1e2d4a,0x131d31);scene.add(grid);
-// tactical asphalt road with pulsing electric-blue veins
-const roadMat=new THREE.MeshLambertMaterial({color:0x151c2e});
+const rend=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});rend.setPixelRatio(Math.min(devicePixelRatio,1.75));rend.shadowMap.enabled=true;rend.shadowMap.type=THREE.PCFSoftShadowMap;rend.shadowMap.autoUpdate=false;stage.appendChild(rend.domElement);
+scene.add(new THREE.HemisphereLight(0xb8d4ff,0x1a2538,0.82));
+scene.add(new THREE.AmbientLight(0x94a9c9,0.32));
+const sun=new THREE.DirectionalLight(0xfff7ed,1.12);sun.position.set(78,136,68);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-125;sun.shadow.camera.right=125;sun.shadow.camera.top=110;sun.shadow.camera.bottom=-110;sun.shadow.camera.near=20;sun.shadow.camera.far=310;sun.shadow.bias=-0.0006;scene.add(sun);
+const rimLight=new THREE.DirectionalLight(0x38bdf8,0.24);rimLight.position.set(-85,62,-75);scene.add(rimLight);
+
+// Outer terrain + coherent DSCE-inspired architectural campus precinct
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(320,320),new THREE.MeshStandardMaterial({color:0x0a101b,roughness:0.96,metalness:0.04}));ground.rotation.x=-Math.PI/2;ground.position.set(0,-0.03,0);ground.receiveShadow=true;scene.add(ground);
+const campusPrecinctTex=(()=>{const c=document.createElement('canvas');c.width=256;c.height=256;const g=c.getContext('2d');
+ g.fillStyle='#161f30';g.fillRect(0,0,256,256);
+ g.strokeStyle='rgba(148,163,184,0.08)';g.lineWidth=1;
+ for(let i=0;i<=256;i+=32){g.beginPath();g.moveTo(i,0);g.lineTo(i,256);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(256,i);g.stroke();}
+ for(let i=0;i<1200;i++){const v=22+Math.floor(Math.random()*14);g.fillStyle=`rgba(${v},${v+8},${v+22},0.35)`;g.fillRect(Math.random()*256,Math.random()*256,2,2);}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(22,18);return t;})();
+const campusPrecinct=new THREE.Mesh(new THREE.BoxGeometry(218,0.04,180),new THREE.MeshStandardMaterial({map:campusPrecinctTex,roughness:0.9,metalness:0.06}));
+campusPrecinct.position.set(8,-0.015,6);campusPrecinct.receiveShadow=true;scene.add(campusPrecinct);
+const precinctBorder=new THREE.Mesh(new THREE.BoxGeometry(220,0.025,182),new THREE.MeshStandardMaterial({color:0x273549,roughness:0.85}));
+precinctBorder.position.set(8,-0.025,6);precinctBorder.receiveShadow=true;scene.add(precinctBorder);
+const grid=new THREE.GridHelper(260,26,0x1e2d4a,0x131d31);grid.material.transparent=true;grid.material.opacity=0.14;grid.position.y=0.006;scene.add(grid);
+
+// Architectural stone paving, subtle turf courtyard, and lane marking textures
+const turfTex=(()=>{const c=document.createElement('canvas');c.width=128;c.height=128;const g=c.getContext('2d');
+ g.fillStyle='#163829';g.fillRect(0,0,128,128);
+ for(let y=0;y<128;y+=16){g.fillStyle=(y/16)%2?'rgba(24,72,50,0.34)':'rgba(15,48,34,0.22)';g.fillRect(0,y,128,16);}
+ for(let i=0;i<450;i++){g.fillStyle=i%2?'rgba(52,211,153,0.1)':'rgba(6,78,59,0.2)';g.fillRect(Math.random()*128,Math.random()*128,2,2);}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);return t;})();
+const plazaTex=(()=>{const c=document.createElement('canvas');c.width=128;c.height=128;const g=c.getContext('2d');
+ g.fillStyle='#243044';g.fillRect(0,0,128,128);
+ g.strokeStyle='rgba(15,23,42,0.42)';g.lineWidth=1.5;
+ for(let x=0;x<=128;x+=32){g.beginPath();g.moveTo(x,0);g.lineTo(x,128);g.stroke();}
+ for(let y=0;y<=128;y+=32){g.beginPath();g.moveTo(0,y);g.lineTo(128,y);g.stroke();}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;})();
+const walkwayTex=(()=>{const c=document.createElement('canvas');c.width=128;c.height=128;const g=c.getContext('2d');
+ g.fillStyle='#4b596e';g.fillRect(0,0,128,128);
+ g.strokeStyle='rgba(15,23,42,0.45)';g.lineWidth=2;
+ for(let x=0;x<=128;x+=32){g.beginPath();g.moveTo(x,0);g.lineTo(x,128);g.stroke();}
+ for(let y=0;y<=128;y+=32){g.beginPath();g.moveTo(0,y);g.lineTo(128,y);g.stroke();}
+ g.fillStyle='rgba(226,232,240,0.08)';for(let i=0;i<220;i++)g.fillRect(Math.random()*128,Math.random()*128,2,2);
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;})();
+const laneDashTex=(()=>{const c=document.createElement('canvas');c.width=128;c.height=16;const g=c.getContext('2d');
+ g.clearRect(0,0,128,16);g.fillStyle='rgba(148,163,184,0.48)';g.fillRect(14,6,40,4);g.fillRect(78,6,40,4);
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;})();
+
+// tactical asphalt road with curbs, markings, and pulsing electric-blue veins
+const roadMat=new THREE.MeshStandardMaterial({color:0x131b2b,roughness:0.88,metalness:0.08});
+const curbMat=new THREE.MeshStandardMaterial({color:0x2b3950,roughness:0.8});
+const laneMarkMat=new THREE.MeshBasicMaterial({map:laneDashTex,transparent:true,depthWrite:false,opacity:0.78});
 // Blue pulsing vein shader material (organic energy wave)
 const roadVeinMat=new THREE.ShaderMaterial({
  uniforms:{time:{value:0}},
@@ -1019,25 +1174,149 @@ const roadVeinMat=new THREE.ShaderMaterial({
   float intensity=(veinCore*(0.95+pulse*1.4)+veinGlow*(0.52+pulse*0.6)+microVeins*(0.65+pulse*0.75))*beat;
   vec3 col=mix(deepBlue,brightCyan,clamp(pulse*0.85,0.0,1.0));
   col=mix(col,coreWhite,veinCore*(0.45+pulse*0.55));
-  col*=intensity*1.65;
-  float alpha=clamp(intensity*1.2,0.0,0.96);
+  col*=intensity*1.45;
+  float alpha=clamp(intensity*1.1,0.0,0.92);
   gl_FragColor=vec4(col,alpha);
  }`,
  transparent:true,depthWrite:false,blending:THREE.AdditiveBlending
 });
-// Road width helper with glowing vein overlay
-const road=(x1,y1,x2,y2,w=2.2)=>{
+// Road width helper with curb shoulders, lane dashes, and glowing vein overlay
+const road=(x1,y1,x2,y2,w=2.4)=>{
  const a=P(x1,y1),b=P(x2,y2),l=Math.hypot(b[0]-a[0],b[1]-a[1]);
  const rotZ=-Math.atan2(b[1]-a[1],b[0]-a[0]),midX=(a[0]+b[0])/2,midZ=(a[1]+b[1])/2;
+ const curb=new THREE.Mesh(new THREE.PlaneGeometry(l+0.8,w+0.85),curbMat);
+ curb.rotation.x=-Math.PI/2;curb.rotation.z=rotZ;curb.position.set(midX,0.015,midZ);curb.receiveShadow=true;scene.add(curb);
  const m=new THREE.Mesh(new THREE.PlaneGeometry(l,w),roadMat);
- m.rotation.x=-Math.PI/2;m.rotation.z=rotZ;m.position.set(midX,0.028,midZ);scene.add(m);
- const vg=new THREE.PlaneGeometry(l,w*0.85);
+ m.rotation.x=-Math.PI/2;m.rotation.z=rotZ;m.position.set(midX,0.028,midZ);m.receiveShadow=true;scene.add(m);
+ const lg=new THREE.PlaneGeometry(l,0.32);
+ const luv=lg.attributes.uv;
+ for(let i=0;i<luv.count;i++){luv.setX(i,luv.getX(i)*(l/3.2));}
+ luv.needsUpdate=true;
+ const lm=new THREE.Mesh(lg,laneMarkMat);
+ lm.rotation.x=-Math.PI/2;lm.rotation.z=rotZ;lm.position.set(midX,0.036,midZ);scene.add(lm);
+ const vg=new THREE.PlaneGeometry(l,w*0.82);
  const uvs=vg.attributes.uv;
  for(let i=0;i<uvs.count;i++){uvs.setX(i,uvs.getX(i)*(l/4.8))}
  uvs.needsUpdate=true;
  const vm=new THREE.Mesh(vg,roadVeinMat);
- vm.rotation.x=-Math.PI/2;vm.rotation.z=rotZ;vm.position.set(midX,0.042,midZ);scene.add(vm);
+ vm.rotation.x=-Math.PI/2;vm.rotation.z=rotZ;vm.position.set(midX,0.044,midZ);scene.add(vm);
 };
+
+// Pedestrian walkway helper (visual DSCE-inspired campus circulation ONLY — NOT vehicle-accessible)
+const walkMat=new THREE.MeshStandardMaterial({map:walkwayTex,roughness:0.84,metalness:0.04});
+const walkBorderMat=new THREE.MeshStandardMaterial({color:0x334155,roughness:0.88});
+const plazaMat=new THREE.MeshStandardMaterial({map:plazaTex,roughness:0.88,metalness:0.06});
+const walkway=(x1,z1,x2,z2,w=1.25)=>{
+ const l=Math.hypot(x2-x1,z2-z1);if(l<0.1)return;
+ const rotZ=-Math.atan2(z2-z1,x2-x1),mx=(x1+x2)/2,mz=(z1+z2)/2;
+ const br=new THREE.Mesh(new THREE.PlaneGeometry(l+0.25,w+0.36),walkBorderMat);
+ br.rotation.x=-Math.PI/2;br.rotation.z=rotZ;br.position.set(mx,0.019,mz);br.receiveShadow=true;scene.add(br);
+ const pg=new THREE.PlaneGeometry(l,w);
+ const puv=pg.attributes.uv;
+ for(let i=0;i<puv.count;i++){puv.setX(i,puv.getX(i)*(l/1.8));puv.setY(i,puv.getY(i)*(w/1.8));}
+ puv.needsUpdate=true;
+ const pm=new THREE.Mesh(pg,walkMat);
+ pm.rotation.x=-Math.PI/2;pm.rotation.z=rotZ;pm.position.set(mx,0.032,mz);pm.receiveShadow=true;scene.add(pm);
+};
+
+// Paved architectural building aprons & structured campus quadrangles (no random garden patches)
+const turfMat=new THREE.MeshStandardMaterial({map:turfTex,roughness:0.92});
+const addBuildingApron=(cx,cz,w,d)=>{
+ const border=new THREE.Mesh(new THREE.BoxGeometry(w+0.9,0.035,d+0.9),walkBorderMat);
+ border.position.set(cx,0.004,cz);border.receiveShadow=true;scene.add(border);
+ const slab=new THREE.Mesh(new THREE.PlaneGeometry(w,d),plazaMat);
+ slab.rotation.x=-Math.PI/2;slab.position.set(cx,0.024,cz);slab.receiveShadow=true;scene.add(slab);
+};
+const addAcademicQuad=(cx,cz,w,d)=>{
+ const trim=new THREE.Mesh(new THREE.BoxGeometry(w+0.8,0.04,d+0.8),walkBorderMat);
+ trim.position.set(cx,0.008,cz);trim.receiveShadow=true;scene.add(trim);
+ const lawn=new THREE.Mesh(new THREE.PlaneGeometry(w,d),turfMat);
+ lawn.rotation.x=-Math.PI/2;lawn.position.set(cx,0.034,cz);lawn.receiveShadow=true;scene.add(lawn);
+};
+const addCrosswalk=(cx,cz,horiz=true)=>{
+ const stripeMat=new THREE.MeshBasicMaterial({color:0x94a3b8,transparent:true,opacity:0.55,depthWrite:false});
+ for(let i=-2;i<=2;i++){
+  const st=new THREE.Mesh(new THREE.PlaneGeometry(horiz?0.24:1.7,horiz?1.7:0.24),stripeMat);
+  st.rotation.x=-Math.PI/2;st.position.set(cx+(horiz?i*0.42:0),0.038,cz+(horiz?0:i*0.42));scene.add(st);
+ }
+};
+const trunkMat=new THREE.MeshStandardMaterial({color:0x5c3d28,roughness:0.92});
+const canopyMat1=new THREE.MeshStandardMaterial({color:0x166534,roughness:0.82});
+const canopyMat2=new THREE.MeshStandardMaterial({color:0x15803d,roughness:0.78});
+const addTree=(x,z,sc=1)=>{
+ const tg=new THREE.Group();
+ const tr=new THREE.Mesh(new THREE.CylinderGeometry(0.14*sc,0.22*sc,1.7*sc,7),trunkMat);
+ tr.position.y=0.85*sc;tr.castShadow=true;tr.receiveShadow=true;tg.add(tr);
+ const c1=new THREE.Mesh(new THREE.DodecahedronGeometry(1.05*sc,1),canopyMat1);
+ c1.position.set(0,2.2*sc,0);c1.castShadow=true;c1.receiveShadow=true;tg.add(c1);
+ const c2=new THREE.Mesh(new THREE.DodecahedronGeometry(0.72*sc,1),canopyMat2);
+ c2.position.set(0.3*sc,2.85*sc,-0.2*sc);c2.castShadow=true;tg.add(c2);
+ tg.position.set(x,0,z);scene.add(tg);
+};
+const lampPostMat=new THREE.MeshStandardMaterial({color:0x334155,metalness:0.7,roughness:0.35});
+const lampGlowMat=new THREE.MeshBasicMaterial({color:0xfde68a});
+const addLamp=(x,z)=>{
+ const lg=new THREE.Group();
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.09,2.8,6),lampPostMat);
+ pole.position.y=1.4;lg.add(pole);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(0.16,8,8),lampGlowMat);
+ head.position.y=2.85;lg.add(head);
+ lg.position.set(x,0,z);scene.add(lg);
+};
+
+// Dedicated NRI Hostel Forecourt Fountain (explicit DSCE campus landmark in front of NRI Hostel)
+const fountainRipples=[],fountainJets=[];
+function buildNRIFountain(fx,fz){
+ const fg=new THREE.Group();
+ const stoneDark=new THREE.MeshStandardMaterial({color:0x334155,roughness:0.75,metalness:0.15});
+ const stoneLight=new THREE.MeshStandardMaterial({color:0xcbd5e1,roughness:0.55,metalness:0.1});
+ const waterMat=new THREE.MeshStandardMaterial({color:0x0ea5e9,emissive:0x0284c7,emissiveIntensity:0.48,roughness:0.1,metalness:0.65,transparent:true,opacity:0.88});
+ // Circular forecourt paving & stepped plinth
+ const forecourt=new THREE.Mesh(new THREE.CylinderGeometry(5.2,5.4,0.06,32),plazaMat);
+ forecourt.position.y=0.03;forecourt.receiveShadow=true;fg.add(forecourt);
+ const step=new THREE.Mesh(new THREE.CylinderGeometry(3.8,4.1,0.22,32),stoneDark);
+ step.position.y=0.14;step.receiveShadow=true;fg.add(step);
+ // Outer sculpted granite basin rim & glowing turquoise water pool
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(3.25,0.28,12,36),stoneLight);
+ rim.rotation.x=Math.PI/2;rim.position.y=0.52;rim.castShadow=true;fg.add(rim);
+ const wall=new THREE.Mesh(new THREE.CylinderGeometry(3.42,3.42,0.45,32,1,true),stoneDark);
+ wall.position.y=0.35;fg.add(wall);
+ const pool=new THREE.Mesh(new THREE.CylinderGeometry(3.18,3.18,0.08,32),waterMat);
+ pool.position.y=0.44;fg.add(pool);
+ // Tiered central pedestal & upper overflow bowl
+ const ped1=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.68,1.35,18),stoneLight);
+ ped1.position.y=1.05;ped1.castShadow=true;fg.add(ped1);
+ const bowl1=new THREE.Mesh(new THREE.CylinderGeometry(1.45,0.75,0.32,24),stoneLight);
+ bowl1.position.y=1.72;bowl1.castShadow=true;fg.add(bowl1);
+ const bowl1Water=new THREE.Mesh(new THREE.CylinderGeometry(1.32,1.32,0.06,24),waterMat);
+ bowl1Water.position.y=1.86;fg.add(bowl1Water);
+ const ped2=new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.34,1.0,16),stoneLight);
+ ped2.position.y=2.32;ped2.castShadow=true;fg.add(ped2);
+ const bowl2=new THREE.Mesh(new THREE.CylinderGeometry(0.72,0.38,0.22,20),stoneLight);
+ bowl2.position.y=2.82;fg.add(bowl2);
+ const finial=new THREE.Mesh(new THREE.SphereGeometry(0.22,12,12),new THREE.MeshStandardMaterial({color:0x7dd3fc,emissive:0x38bdf8,emissiveIntensity:0.8}));
+ finial.position.y=3.12;fg.add(finial);
+ // Animated water ripples on pool surface
+ for(let i=0;i<2;i++){
+  const rip=new THREE.Mesh(new THREE.RingGeometry(0.65,0.82,28),new THREE.MeshBasicMaterial({color:0xbae6fd,side:THREE.DoubleSide,transparent:true,opacity:0.7}));
+  rip.rotation.x=-Math.PI/2;rip.position.y=0.5;fg.add(rip);
+  fountainRipples.push({mesh:rip,phase:i*0.5});
+ }
+ // Animated arcing water spray droplets around central spire & upper bowl
+ const dropGeo=new THREE.SphereGeometry(0.11,8,8);
+ const dropMat=new THREE.MeshBasicMaterial({color:0xe0f2fe,transparent:true,opacity:0.85});
+ for(let j=0;j<10;j++){
+  const ang=(j/10)*Math.PI*2;
+  const dm=new THREE.Mesh(dropGeo,dropMat);
+  fg.add(dm);
+  fountainJets.push({mesh:dm,ang,phase:j*0.1});
+ }
+ // Subtle architectural water illumination
+ const fLight=new THREE.PointLight(0x38bdf8,0.95,18);
+ fLight.position.set(0,2.8,0);fg.add(fLight);
+ fg.position.set(fx,0,fz);
+ scene.add(fg);
+}
 
 // ════════════════════════════════════════════════════════
 // CAMPUS ROAD NETWORK  (S=1/3)
@@ -1085,6 +1364,130 @@ road(150, 1180, 1050, 1180);
 
 // ── ROW F – NRI frontage ──────────────────────────────
 road(430, 1530, 770, 1530);
+
+// ── Road Intersection Junction Pads & Crosswalks ─────
+[[0,-28],[-45,-28],[45,-28],[0,-3],[-45,-3],[45,-3],[0,38],[-45,38],[45,38]].forEach(([jx,jz])=>{
+ const pad=new THREE.Mesh(new THREE.PlaneGeometry(3.5,3.5),roadMat);
+ pad.rotation.x=-Math.PI/2;pad.position.set(jx,0.029,jz);pad.receiveShadow=true;scene.add(pad);
+ addCrosswalk(jx-2.6,jz,true);addCrosswalk(jx+2.6,jz,true);
+ addCrosswalk(jx,jz-2.6,false);addCrosswalk(jx,jz+2.6,false);
+});
+
+// ── Coherent DSCE-Inspired Campus Precinct, Building Aprons, NRI Fountain & Walkways (Visual Only) ──
+// Paved architectural aprons grounding all 12 buildings into the campus circulation network
+addBuildingApron(0,-63,28,18);     // Sagar Hospital
+addBuildingApron(-45,-28,21,21);   // Block 17
+addBuildingApron(45,-28,27,20);    // Auditorium
+addBuildingApron(-72,-3,24,20);    // Automobile Block
+addBuildingApron(-45,-3,24,22);    // Block 22
+addBuildingApron(0,-3,31,24);      // Amenity Center
+addBuildingApron(45,-3,28,20);     // Electronics Block
+addBuildingApron(93,-3,28,13);     // Heritage Block
+addBuildingApron(-45,38,22,12);    // Block 13
+addBuildingApron(0,38,24,19);      // Library Block
+addBuildingApron(45,38,22,19);     // Management Block
+addBuildingApron(0,73,13,24);      // NRI Hostel
+
+// Dedicated NRI Hostel Forecourt Plaza & Landmark Fountain (immediately in front of NRI Hostel, clear of Row F)
+walkway(-9.8,74.8,-9.8,81.2,2.2);
+walkway(-9.8,81.2,-3.2,81.2,2.2);
+buildNRIFountain(-9.8,81.2);
+
+// Two structured Central Academic Quadrangles between Amenity Center & Library Block
+addAcademicQuad(-23.5,19,18,19);
+addAcademicQuad(23.5,19,18,19);
+
+// Approximate courtyard pedestrian walkways & continuous roadside sidewalks (separated from emergency vehicle roads)
+walkway(-38,19,-9,19,1.35);
+walkway(9,19,38,19,1.35);
+walkway(-23.5,4,-23.5,34,1.35);
+walkway(23.5,4,23.5,34,1.35);
+walkway(-35,-16.5,-13.5,-16.5,1.25);
+walkway(13.5,-16.5,35,-16.5,1.25);
+// Spine, Row B, Row C, Row D flanking sidewalks (outside asphalt road curbs)
+walkway(-2.4,-53,-2.4,66,0.9);
+walkway(2.4,-53,2.4,66,0.9);
+walkway(-60,-25.6,80,-25.6,0.85);
+walkway(-60,-5.4,80,-5.4,0.85);
+walkway(-60,-0.6,80,-0.6,0.85);
+walkway(-42,40.4,42,40.4,0.85);
+
+// Central Academic Quad plazas
+[[-23.5,19],[23.5,19]].forEach(([px,pz])=>{
+ const plaza=new THREE.Mesh(new THREE.CylinderGeometry(3.6,3.6,0.045,24),walkMat);
+ plaza.position.set(px,0.026,pz);plaza.receiveShadow=true;scene.add(plaza);
+ const planter=new THREE.Mesh(new THREE.TorusGeometry(1.5,0.22,8,20),walkBorderMat);
+ planter.rotation.x=Math.PI/2;planter.position.set(px,0.12,pz);scene.add(planter);
+ addTree(px,pz,1.25);
+});
+
+// Structured avenue & quad trees ONLY (symmetrical boulevard & courtyard placement, zero random garden patches)
+[
+ [-30,11.5,1.05],[-17,11.5,1.05],[-30,26.5,1.05],[-17,26.5,1.05],
+ [17,11.5,1.05],[30,11.5,1.05],[17,26.5,1.05],[30,26.5,1.05],
+ [-18,-51,1.05],[18,-51,1.05],[-18,-36,1.0],[18,-36,1.0],
+ [-29,-16.5,0.95],[-18,-16.5,0.95],[18,-16.5,0.95],[29,-16.5,0.95],
+ [-17,56,1.05],[17,56,1.05],[-17,68,1.0],[17,68,1.0],
+ [-4,-52,0.9],[4,-52,0.9],[-4,52,0.9],[4,52,0.9]
+].forEach(([tx,tz,ts])=>addTree(tx,tz,ts));
+
+// Visual vehicle road graph (strictly vehicle roads only; excludes pedestrian walkways)
+const ROAD_NODES={
+ spine_a:[0,-63],spine_med:[0,-45],spine_b:[0,-28],spine_c:[0,-3],spine_d:[0,38],spine_f:[0,73],
+ left_spur:[-45,-38],left_b:[-45,-28],left_c:[-45,-3],left_fire:[-45,18],left_d:[-45,38],
+ right_spur:[45,-38],right_b:[45,-28],right_c:[45,-3],right_sec:[45,18],right_d:[45,38],
+ farleft_b:[-72,-28],farleft_c:[-72,-3],farright_b:[93,-28],farright_c:[93,-3]
+};
+const ROAD_ADJ=(()=>{
+ const pairs=[
+  ['spine_a','spine_med'],['spine_med','spine_b'],['spine_b','spine_c'],['spine_c','spine_d'],['spine_d','spine_f'],
+  ['farleft_b','left_b'],['left_b','spine_b'],['spine_b','right_b'],['right_b','farright_b'],
+  ['left_spur','left_b'],['right_spur','right_b'],
+  ['farleft_b','farleft_c'],['left_b','left_c'],['left_c','left_fire'],['left_fire','left_d'],
+  ['right_b','right_c'],['right_c','right_sec'],['right_sec','right_d'],['farright_b','farright_c'],
+  ['farleft_c','left_c'],['left_c','spine_c'],['spine_c','right_c'],['right_c','farright_c'],
+  ['left_d','spine_d'],['spine_d','right_d']
+ ];
+ const adj={};Object.keys(ROAD_NODES).forEach(k=>adj[k]=[]);
+ pairs.forEach(([u,v])=>{
+  const [x1,z1]=ROAD_NODES[u],[x2,z2]=ROAD_NODES[v],d=Math.hypot(x2-x1,z2-z1);
+  adj[u].push({n:v,d});adj[v].push({n:u,d});
+ });
+ return adj;
+})();
+function computeRoadWaypoints(fromPos,toPos){
+ const nearest=(px,pz)=>{let best=null,bd=1e9;for(const [k,[nx,nz]] of Object.entries(ROAD_NODES)){const d=Math.hypot(nx-px,nz-pz);if(d<bd){bd=d;best=k;}}return best;};
+ const s=nearest(fromPos.x,fromPos.z),e=nearest(toPos.x,toPos.z);
+ if(!s||!e)return [toPos.clone().setY(0.08)];
+ const distMap={},prev={},vis=new Set();
+ Object.keys(ROAD_NODES).forEach(k=>distMap[k]=1e9);distMap[s]=0;
+ while(true){
+  let u=null,bd=1e9;
+  for(const k of Object.keys(ROAD_NODES)){if(!vis.has(k)&&distMap[k]<bd){bd=distMap[k];u=k;}}
+  if(!u||u===e)break;
+  vis.add(u);
+  for(const edge of ROAD_ADJ[u]){
+   if(distMap[u]+edge.d<distMap[edge.n]){distMap[edge.n]=distMap[u]+edge.d;prev[edge.n]=u;}
+  }
+ }
+ const chain=[];let cur=e;while(cur){chain.unshift(cur);cur=prev[cur];}
+ const wps=chain.map(k=>new THREE.Vector3(ROAD_NODES[k][0],0.08,ROAD_NODES[k][1]));
+ if(wps.length&&wps[0].distanceTo(fromPos)<1.6)wps.shift();
+ const endPt=toPos.clone().setY(0.08);
+ if(!wps.length||wps[wps.length-1].distanceTo(endPt)>0.8)wps.push(endPt);
+ return wps;
+}
+function assignVehiclePath(f,targetPos,isGo){
+ f.target=targetPos.clone().setY(0.08);
+ f.waypoints=computeRoadWaypoints(f.m.position,f.target);
+ let pathLen=0,prev=f.m.position;
+ f.waypoints.forEach(pt=>{pathLen+=prev.distanceTo(pt);prev=pt;});
+ f.pathSpeed=isGo?Math.max(SPEED,pathLen/Math.max(0.5,f.eta||1)):SPEED*1.15;
+}
+
+// Campus avenue streetlights along Spine & Row C/D
+[[-2.2,-52],[2.2,-52],[-2.2,-16],[2.2,-16],[-2.2,14],[2.2,14],[-2.2,52],[2.2,52],
+ [-26,-5.2],[-26,5.2],[26,-5.2],[26,5.2],[-26,35.8],[26,35.8]].forEach(([lx,lz])=>addLamp(lx,lz));
 
 // ---- curved glass block (modelled from photo) ----
 const GLASS="Block 17";
@@ -1993,18 +2396,62 @@ function hl(n,on){const o=byName[n];if(!o)return;
  if(o.group)return; // glass block keeps its blue; the pulsing ring marks the incident
 else o.mesh.material.color.setHex(on?0xdc2626:o.mesh.userData.base)}
 
-const meshes=[],byName={};
+const meshes=[],hitboxMeshes=[],byName={};
 B.forEach(([n,x,y,w,h,ht])=>{const [px,pz]=P(x,y);const m=new THREE.Mesh(new THREE.BoxGeometry(w*S,ht,h*S),new THREE.MeshLambertMaterial({color:n.includes("Hospital")?0x2563eb:0x334155}));
- m.position.set(px,ht/2,pz);m.userData={name:n,base:m.material.color.getHex(),ht};scene.add(m);meshes.push(m);byName[n]={mesh:m,pos:new THREE.Vector3(px,0,pz)};
- if(MODELS[n]){const M=MODELS[n];m.material=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false});const g=M.b();g.scale.setScalar(M.s);g.position.set(px,0,pz);g.rotation.y=M.ry;g.traverse(c=>{if(c.isMesh){c.userData=c.userData||{};c.userData.name=n;meshes.push(c)}});scene.add(g);byName[n].group=g}});
+ m.position.set(px,ht/2,pz);m.userData={name:n,base:m.material.color.getHex(),ht,bw:w*S,bh:h*S};scene.add(m);meshes.push(m);hitboxMeshes.push(m);byName[n]={mesh:m,pos:new THREE.Vector3(px,0,pz)};
+ if(MODELS[n]){const M=MODELS[n];m.material=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false});const g=M.b();g.scale.setScalar(M.s);g.position.set(px,0,pz);g.rotation.y=M.ry;g.traverse(c=>{if(c.isMesh){c.userData=c.userData||{};c.userData.name=n;if(c.geometry&&c.geometry.type==='BoxGeometry'&&!c.material?.transparent)c.castShadow=true;c.receiveShadow=true;meshes.push(c)}});scene.add(g);byName[n].group=g}});
+// Bake static campus & building shadows once for zero per-frame shadow overhead
+rend.shadowMap.needsUpdate=true;
 
-[["Medical bay",0,-45],["Fire station",-45,18],["Security post",45,18]].forEach(([n,x,z])=>{const pad=new THREE.Mesh(new THREE.BoxGeometry(6,.08,4),new THREE.MeshLambertMaterial({color:0x1e293b}));pad.position.set(x,.04,z);scene.add(pad);byName[n]={pos:new THREE.Vector3(x,0,z-3)}});
+[["Medical bay",0,-45,0x38bdf8],["Fire station",-45,18,0xf97316],["Security post",45,18,0xa78bfa]].forEach(([n,x,z,col])=>{
+ const pad=new THREE.Mesh(new THREE.BoxGeometry(7.2,0.1,4.8),new THREE.MeshStandardMaterial({color:0x1e293b,roughness:0.85}));
+ pad.position.set(x,0.05,z);pad.receiveShadow=true;scene.add(pad);
+ const trim=new THREE.Mesh(new THREE.RingGeometry(2.1,2.3,24),new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide,transparent:true,opacity:0.45}));
+ trim.rotation.x=-Math.PI/2;trim.position.set(x,0.11,z);scene.add(trim);
+ byName[n]={pos:new THREE.Vector3(x,0,z-3)};
+});
 const sel=document.getElementById('loc');B.forEach(b=>sel.add(new Option(b[0],b[0])));
 
 // resources & dynamic fleet management
 let fleet=[];
+function buildFleetVehicle(type,col){
+ const g=new THREE.Group();
+ const wheelMat=new THREE.MeshStandardMaterial({color:0x0f172a,roughness:0.9});
+ const cabWinMat=new THREE.MeshStandardMaterial({color:0x090d16,metalness:0.6,roughness:0.2});
+ const bodyCol=type==="Ambulance"?0xf8fafc:type==="Fire truck"?0xea580c:0x4c1d95;
+ const bodyMat=new THREE.MeshStandardMaterial({color:bodyCol,roughness:0.35,metalness:0.25});
+ const accentMat=new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:0.55,roughness:0.3});
+ const body=new THREE.Mesh(new THREE.BoxGeometry(1.15,0.72,2.2),bodyMat);
+ body.position.y=0.52;body.castShadow=true;g.add(body);
+ const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.19,0.18,2.22),accentMat);
+ stripe.position.y=0.45;g.add(stripe);
+ const wind=new THREE.Mesh(new THREE.BoxGeometry(1.04,0.34,0.68),cabWinMat);
+ wind.position.set(0,0.68,0.64);g.add(wind);
+ if(type==="Fire truck"){
+  const ladder=new THREE.Mesh(new THREE.BoxGeometry(0.45,0.12,1.5),new THREE.MeshStandardMaterial({color:0xe2e8f0,metalness:0.75,roughness:0.25}));
+  ladder.position.set(0,0.94,-0.22);g.add(ladder);
+ }else if(type==="Ambulance"){
+  const c1=new THREE.Mesh(new THREE.BoxGeometry(1.21,0.34,0.12),new THREE.MeshBasicMaterial({color:0xef4444}));
+  c1.position.set(0,0.62,-0.35);g.add(c1);
+  const c2=new THREE.Mesh(new THREE.BoxGeometry(1.21,0.12,0.34),new THREE.MeshBasicMaterial({color:0xef4444}));
+  c2.position.set(0,0.62,-0.35);g.add(c2);
+ }
+ const lightbarMat=new THREE.MeshBasicMaterial({color:col});
+ const lightbar=new THREE.Mesh(new THREE.BoxGeometry(0.72,0.15,0.24),lightbarMat);
+ lightbar.position.set(0,0.96,0.42);g.add(lightbar);
+ [[-0.56,0.22,-0.65],[0.56,0.22,-0.65],[-0.56,0.22,0.65],[0.56,0.22,0.65]].forEach(([wx,wy,wz])=>{
+  const wh=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,0.16,10),wheelMat);
+  wh.rotation.z=Math.PI/2;wh.position.set(wx,wy,wz);g.add(wh);
+ });
+ const halo=new THREE.Mesh(new THREE.RingGeometry(1.3,1.65,24),new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide,transparent:true,opacity:0.0}));
+ halo.rotation.x=-Math.PI/2;halo.position.y=0.06;g.add(halo);
+ return {group:g,lightbar,halo};
+}
+function clearVehicleRoute(f){
+ if(f.routeLine){f.routeLine.visible=false;}
+}
 function rebuildFleet(numAmb=3,numFire=2,numSec=2){
- fleet.forEach(f=>{if(f.m)scene.remove(f.m)});
+ fleet.forEach(f=>{if(f.routeLine){scene.remove(f.routeLine);f.routeLine.geometry.dispose();f.routeLine.material.dispose();}if(f.m)scene.remove(f.m)});
  fleet=[];
  const specs=[];
  for(let i=0;i<numAmb;i++)specs.push(["Ambulance","Medical bay",0x38bdf8]);
@@ -2012,27 +2459,63 @@ function rebuildFleet(numAmb=3,numFire=2,numSec=2){
  for(let i=0;i<numSec;i++)specs.push(["Security","Security post",0xa78bfa]);
 
  fleet=specs.map(([type,base,col],i)=>{
-  const m=new THREE.Mesh(new THREE.BoxGeometry(1,.7,1.8),new THREE.MeshLambertMaterial({color:col,emissive:col,emissiveIntensity:.4}));
+  const built=buildFleetVehicle(type,col);
+  const m=built.group;
   const o=byName[base].pos.clone();
-  o.x+=((i%4)-1.5)*1.3;
-  o.z+=3+Math.floor(i/4)*2;
-  m.position.copy(o).setY(.4);
+  o.x+=((i%4)-1.5)*1.45;
+  o.z+=3+Math.floor(i/4)*2.4;
+  o.y=0.08;
+  m.position.copy(o);
   scene.add(m);
-  return {type,base,m,home:o.clone(),target:null,inc:null,state:"idle",rt:null,t:0};
+  const routeArr=new Float32Array(24*3);
+  const routeGeo=new THREE.BufferGeometry();
+  routeGeo.setAttribute('position',new THREE.BufferAttribute(routeArr,3));
+  routeGeo.setDrawRange(0,0);
+  const routeLine=new THREE.Line(routeGeo,new THREE.LineBasicMaterial({color:col,transparent:true,opacity:0.9}));
+  routeLine.visible=false;
+  routeLine.frustumCulled=false;
+  scene.add(routeLine);
+  return {type,base,col,m,lightbar:built.lightbar,halo:built.halo,routeLine,routeArr,home:o.clone(),target:null,inc:null,state:"idle",rt:null,t:0};
  });
  feed(`Fleet updated: ${numAmb} Ambulances, ${numFire} Fire Trucks, ${numSec} Security units`);
  return fleet;
 }
 rebuildFleet(3,2,2);
 
-// incidents
+// incidents & backend state
+const API_BASE = 'http://localhost:8000';
+let backendOnline = false;
+let lastBackendResult = null;  // cache most recent solve result
 let incs=[],nextId=1,mode="greedy",log=[];
 let lastSolverStats={runtimeMs:0,feasibleBeforeRepair:true,feasibleAfterRepair:true,energyScore:0,solverName:"Greedy Heuristic"};
 const rings=[];
+const resolvedPulses=[];
+function cleanupIncidentVisuals(inc){
+ if(inc.ring){scene.remove(inc.ring);inc.ring.geometry.dispose();inc.ring.material.dispose();inc.ring=null;}
+ if(inc.outerRing){scene.remove(inc.outerRing);inc.outerRing.geometry.dispose();inc.outerRing.material.dispose();inc.outerRing=null;}
+ if(inc.beacon){scene.remove(inc.beacon);inc.beacon=null;}
+}
+function spawnResolvedPulse(pos){
+ const m=new THREE.Mesh(new THREE.RingGeometry(4.2,5.1,36),new THREE.MeshBasicMaterial({color:0x10b981,side:THREE.DoubleSide,transparent:true,opacity:0.9}));
+ m.rotation.x=-Math.PI/2;m.position.set(pos.x,0.14,pos.z);scene.add(m);
+ resolvedPulses.push({mesh:m,age:0});
+}
 function addInc(loc,type,sev,ppl){const b=byName[loc];if(!b)return;
  const inc={id:nextId++,loc,type,sev,ppl,need:[...NEED[type]],got:[],state:"open",t:0,pos:b.pos};
- const r=new THREE.Mesh(new THREE.RingGeometry(1.5,2,32),new THREE.MeshBasicMaterial({color:0xef4444,side:THREE.DoubleSide,transparent:true,opacity:.9}));
- r.rotation.x=-Math.PI/2;r.position.set(b.pos.x,.1,b.pos.z);scene.add(r);inc.ring=r;
+ const col=sev>=4?0xef4444:0xfacc15;
+ const bw=b.mesh.userData.bw||14,bh=b.mesh.userData.bh||14,ht=b.mesh.userData.ht||5;
+ const baseR=Math.max(4.6,Math.min(13.2,Math.max(bw,bh)*0.56));
+ const r=new THREE.Mesh(new THREE.RingGeometry(baseR,baseR+0.75,48),new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide,transparent:true,opacity:0.9}));
+ r.rotation.x=-Math.PI/2;r.position.set(b.pos.x,0.12,b.pos.z);scene.add(r);inc.ring=r;
+ const outer=new THREE.Mesh(new THREE.RingGeometry(baseR-0.45,baseR,48),new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide,transparent:true,opacity:0.55}));
+ outer.rotation.x=-Math.PI/2;outer.position.set(b.pos.x,0.11,b.pos.z);scene.add(outer);inc.outerRing=outer;
+ const beaconGroup=new THREE.Group();
+ const marker=new THREE.Mesh(new THREE.OctahedronGeometry(0.95,0),new THREE.MeshBasicMaterial({color:col}));
+ marker.position.y=ht+4.2;beaconGroup.add(marker);
+ const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.22,ht+3.2,8),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.35}));
+ beam.position.y=(ht+3.2)/2;beaconGroup.add(beam);
+ beaconGroup.position.set(b.pos.x,0,b.pos.z);scene.add(beaconGroup);
+ inc.beacon=beaconGroup;inc.beaconMarker=marker;inc.beaconBaseY=ht+4.2;
  hl(loc,true);incs.push(inc);feed(`<span class="sev">${sev}</span>${type} at ${loc} · ${ppl} people`);assign()}
 function feed(h){const li=document.createElement('li');li.innerHTML=`<small>${new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})}</small> ${h}`;const f=document.getElementById('feed');f.prepend(li);while(f.children.length>30)f.lastChild.remove()}
 
@@ -2053,8 +2536,9 @@ function solveGreedy(slots,freeFleet){
  const t0=performance.now();
  const used=new Set();
  const plan=[];
+ const steps=[];
  const sortedSlots=[...slots].sort((a,b)=>(b.inc.sev-a.inc.sev)||(b.inc.ppl-a.inc.ppl));
- sortedSlots.forEach(s=>{
+ sortedSlots.forEach((s,idx)=>{
   let best=null,bd=1e9;
   freeFleet.forEach(f=>{
    if(used.has(f)||f.type!==s.type)return;
@@ -2064,12 +2548,19 @@ function solveGreedy(slots,freeFleet){
   if(best){
    used.add(best);
    plan.push([best,s.inc,bd,s]);
+   steps.push({rank:idx+1,loc:s.inc.loc,sev:s.inc.sev,ppl:s.inc.ppl,need:s.type,assigned:best.type,etaSec:(bd/SPEED).toFixed(1),met:true});
+  }else{
+   steps.push({rank:idx+1,loc:s.inc.loc,sev:s.inc.sev,ppl:s.inc.ppl,need:s.type,assigned:null,etaSec:null,met:false});
   }
  });
+ const rem={};
+ ['Ambulance','Fire truck','Security'].forEach(t=>{rem[t]=freeFleet.filter(f=>f.type===t&&!used.has(f)).length});
  const t1=performance.now();
  return {
   plan:plan.map(([f,inc,d])=>[f,inc,d]),
   rawPlan:plan,
+  steps,
+  remainingCapacity:rem,
   runtimeMs:Math.max(0.08,t1-t0),
   feasibleBeforeRepair:true,
   feasibleAfterRepair:true,
@@ -2206,9 +2697,18 @@ function solveQUBO(slots,freeFleet,customParams){
  }
 
  const t1=performance.now();
+ const steps=slots.map(s=>{
+  const hit=decodedPlan.find(([f,inc,d,sl])=>sl===s);
+  return {loc:s.inc.loc,sev:s.inc.sev,ppl:s.inc.ppl,need:s.type,assigned:hit?hit[0].type:null,etaSec:hit?(hit[2]/SPEED).toFixed(1):null,met:!!hit};
+ });
  return {
   plan:decodedPlan.map(([f,inc,d])=>[f,inc,d]),
   rawPlan:decodedPlan,
+  steps,
+  numVars:pairs.length,
+  sweeps,
+  wUnmet,
+  wTime,
   runtimeMs:Math.max(0.4,t1-t0),
   feasibleBeforeRepair,
   feasibleAfterRepair:true,
@@ -2216,6 +2716,55 @@ function solveQUBO(slots,freeFleet,customParams){
   solverName:"QUBO Simulated Annealing",
   repaired
  };
+}
+
+let lastSolverTrace=null;
+function renderOptBreakdown(){
+ const box=document.getElementById('optBreakdownBody');
+ if(!box)return;
+ if(lastBackendResult&&incs.some(i=>i.state!=="done")){
+  const useQubo=(mode==="qubo"&&lastBackendResult.qubo)||(!lastBackendResult.greedy&&lastBackendResult.qubo);
+  const plan=useQubo?lastBackendResult.qubo:(mode==="greedy"?lastBackendResult.greedy:(lastBackendResult.qubo||lastBackendResult.greedy));
+  if(plan&&plan.allocations){
+   const meta=plan.solver_metadata||{};
+   const isQ=plan.solver_name&&plan.solver_name.toLowerCase().includes('qubo');
+   const cap=lastBackendResult.resource_capacity||{};
+   const ems=lastBackendResult.emergencies||[];
+   const used={ambulances:0,rescue_teams:0,medical_supplies:0,medical_personnel:0};
+   Object.values(plan.allocations).forEach(a=>{
+    used.ambulances+=a.ambulances_assigned||0;
+    used.rescue_teams+=a.rescue_teams_assigned||0;
+    used.medical_supplies+=a.medical_supplies_assigned||0;
+    used.medical_personnel+=a.medical_personnel_assigned||0;
+   });
+   const chips=isQ
+    ? `<span class="opt-chip">Vars: ${meta.num_variables??'-'}</span><span class="opt-chip">Couplings: ${meta.num_quadratic_terms??'-'}</span><span class="opt-chip ${(meta.raw_sample_feasible)?'ok':'warn'}">${meta.raw_sample_feasible?'Raw Feasible':'Capacity Trimmed'}</span><span class="opt-chip">CPU SA: ${meta.sampler_time_ms??meta.solve_time_ms??'-'} ms</span>`
+    : `<span class="opt-chip">Priority-First</span><span class="opt-chip ok">Deterministic</span><span class="opt-chip">Time: ${meta.solve_time_ms??'-'} ms</span>`;
+   const capBars=['ambulances','rescue_teams','medical_supplies','medical_personnel'].map(k=>{
+    const tot=cap[k]||1,u=used[k]||0,pct=Math.min(100,Math.round((u/tot)*100));
+    const lbl=k.replace('_',' ');
+    return `<div style="margin-top:4px;"><div style="display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;"><span>${lbl}</span><span style="font-family:'JetBrains Mono',monospace;color:#e2e8f0;">${u}/${tot} (${pct}%)</span></div><div class="opt-cap-bar"><div class="opt-cap-fill" style="width:${pct}%"></div></div></div>`;
+   }).join('');
+   const rows=ems.map((em,idx)=>{
+    const a=plan.allocations[em.id]||{};
+    const exp=(plan.explanations&&plan.explanations[em.id])||'';
+    return `<div class="opt-step"><div class="opt-step-top"><span>#${idx+1} ${em.location_name} (Sev ${em.severity}/10)</span><span style="color:#38bdf8;font-family:'JetBrains Mono',monospace;">${a.estimated_arrival_minutes!=null?a.estimated_arrival_minutes+'m':'-'}</span></div><div class="opt-step-sub">Amb ${a.ambulances_assigned??0}/${em.ambulances_required} · Res ${a.rescue_teams_assigned??0}/${em.rescue_teams_required} · Sup ${a.medical_supplies_assigned??0}/${em.medical_supplies_required} · Per ${a.medical_personnel_assigned??0}/${em.medical_personnel_required}</div>${exp?`<div style="font-size:10px;color:#94a3b8;margin-top:3px;">${exp}</div>`:''}</div>`;
+   }).join('');
+   box.innerHTML=`<div style="font-weight:700;color:#f1f5f9;">${plan.solver_name} <span style="color:#38bdf8;font-size:10px;">(Backend)</span></div><div class="opt-pill-row">${chips}</div>${capBars}<div class="opt-step-list">${rows}</div>`;
+   return;
+  }
+ }
+ if(!lastSolverTrace||!lastSolverTrace.steps||!lastSolverTrace.steps.length){
+  box.innerHTML=`<div style="color:#94a3b8;font-size:11px;">Dispatch a scenario or add an incident to inspect step-by-step Greedy prioritization and QUBO constraint optimization.</div>`;
+  return;
+ }
+ const tr=lastSolverTrace;
+ const isQ=tr.solverName&&tr.solverName.includes('QUBO');
+ const chips=isQ
+  ? `<span class="opt-chip">Pairs x<sub>f,s</sub>: ${tr.numVars??0}</span><span class="opt-chip">Sweeps: ${tr.sweeps??250}</span><span class="opt-chip ok">H(x)=${tr.energyScore??0}</span><span class="opt-chip ${tr.repaired?'warn':'ok'}">${tr.repaired?'Repair Applied':'SA Feasible'}</span>`
+  : `<span class="opt-chip">Sorted: Sev ↓ People ↓</span><span class="opt-chip ok">Sequential Pass</span><span class="opt-chip">Left: Amb ${tr.remainingCapacity?.Ambulance??0} · Fire ${tr.remainingCapacity?.['Fire truck']??0} · Sec ${tr.remainingCapacity?.Security??0}</span>`;
+ const rows=tr.steps.slice(0,12).map((s,idx)=>`<div class="opt-step"><div class="opt-step-top"><span>${isQ?'Slot':'#'+s.rank} ${s.loc} (Sev ${s.sev})</span><span style="color:${s.met?'#34d399':'#f87171'};font-family:'JetBrains Mono',monospace;">${s.met?s.assigned+' · '+s.etaSec+'s':'Unmet'}</span></div><div class="opt-step-sub">Need: ${s.need} · ${s.ppl} affected</div></div>`).join('');
+ box.innerHTML=`<div style="font-weight:700;color:#f1f5f9;">${tr.solverName} <span style="color:#94a3b8;font-size:10px;">(Local 3D)</span></div><div class="opt-pill-row">${chips}</div><div class="opt-step-list">${rows}</div>`;
 }
 
 // Unified Dispatch Assignment
@@ -2235,6 +2784,7 @@ function assign(){
  }else{
   res=solveGreedy(slots,free);
  }
+ lastSolverTrace=res;
 
  lastSolverStats={
   runtimeMs:res.runtimeMs,
@@ -2249,15 +2799,16 @@ function assign(){
   if(f.inc!==inc){
    f.inc=inc;
    f.state="go";
-   f.target=inc.pos.clone().setY(.4);
    f.eta=dist(f,inc)/SPEED;
    f.rt=f.eta;
+   assignVehiclePath(f,inc.pos,true);
    inc.got.push(f);
   }
  });
 
  incs.forEach(i=>{i.got=i.got.filter(g=>g.inc===i)});
  kpis();
+ renderOptBreakdown();
 }
 
 // Compute comprehensive metrics object for any plan and slot demand
@@ -2347,6 +2898,7 @@ function kpis(){
 
  document.getElementById('k_feas').textContent=m.runtimeMs+" ms";
  document.getElementById('k_feas2').textContent=lastSolverStats.feasibleAfterRepair?"✓ Constraints Met":"⚠️ Violated";
+ if(typeof updateDashboardPanels==='function')updateDashboardPanels();
 }
 
 // --- Authentication & Role Access Gateway ---
@@ -2398,32 +2950,8 @@ function broadcastPresence(role, data){
 }
 
 function updatePresenceBar(){
-  try {
-    const vRaw = localStorage.getItem('qdo_pres_viewer');
-    const aRaw = localStorage.getItem('qdo_pres_admin');
-    
-    // Viewer presence
-    let vData = null;
-    if(vRaw){ try { vData = JSON.parse(vRaw); } catch(e){} }
-    if(currentUser && currentUser.role === 'viewer'){
-      vData = { data: currentUser, timestamp: Date.now() };
-    }
-    if(vData && vData.data){
-      viewerPresTxt.textContent = `👁️ ${vData.data.username} (${vData.data.designation || 'Viewer'}) joined viewer mode`;
-      viewerPresencePill.style.display = 'inline-flex';
-    }
-
-    // Admin presence
-    let aData = null;
-    if(aRaw){ try { aData = JSON.parse(aRaw); } catch(e){} }
-    if(currentUser && currentUser.role === 'admin'){
-      aData = { data: currentUser, timestamp: Date.now() };
-    }
-    if(aData && aData.data){
-      adminPresTxt.textContent = `🛡️ ${aData.data.username} (Admin) is also viewing`;
-      adminPresencePill.style.display = 'inline-flex';
-    }
-  } catch(e){}
+  if(viewerPresencePill) viewerPresencePill.style.display = 'none';
+  if(adminPresencePill) adminPresencePill.style.display = 'none';
 }
 
 if(window.BroadcastChannel){
@@ -2442,7 +2970,7 @@ function setAuthenticatedUser(user){
   profRoleBadge.className = 'prof-role-badge ' + user.role;
   profRoleBadge.textContent = user.role.toUpperCase();
   profName.textContent = user.username;
-  profSub.textContent = user.role === 'admin' ? ('📞 ' + user.phone) : ('🏷️ ' + user.designation);
+  profSub.textContent = user.role === 'admin' ? (`✉️ ${user.email} · 📞 ${user.phone}`) : (`🏷️ ${user.designation}`);
   feed(`Authenticated as <b>${user.role.toUpperCase()}</b>: ${user.username} (${user.role === 'admin' ? 'Hotline: ' + user.phone : user.designation})`);
 
   if(user.role === 'viewer'){
@@ -2470,11 +2998,20 @@ viewerForm.addEventListener('submit', (e) => {
   });
 });
 
-const ADMIN_CREDENTIALS = {
-  email: "chauhandevansh780@gmail.com",
-  username: "devansh08",
-  phone: "8354053230"
-};
+const ADMIN_ACCOUNTS = [
+  {
+    email: "adhav.sri123@gmail.com",
+    username: "adhav05",
+    phone: "9108556115",
+    roleLabel: "Incident Commander"
+  },
+  {
+    email: "namitsceptile142@gmail.com",
+    username: "namith14",
+    phone: "9989995304",
+    roleLabel: "Disaster Specialist"
+  }
+];
 
 adminForm.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -2482,17 +3019,19 @@ adminForm.addEventListener('submit', (e) => {
   const username = document.getElementById('aUsername').value.trim();
   const phone = document.getElementById('aPhone').value.trim();
   const errBox = document.getElementById('adminError');
-
   const cleanInputPhone = phone.replace(/\D/g, '');
-  const cleanAdminPhone = ADMIN_CREDENTIALS.phone.replace(/\D/g, '');
 
-  const isEmailMatch = email.toLowerCase().trim() === ADMIN_CREDENTIALS.email.toLowerCase().trim();
-  const isUserMatch = username.toLowerCase().trim() === ADMIN_CREDENTIALS.username.toLowerCase().trim();
-  const isPhoneMatch = cleanInputPhone === cleanAdminPhone || 
-                       cleanInputPhone.endsWith(cleanAdminPhone) || 
-                       (cleanInputPhone.length >= 10 && cleanInputPhone.slice(-10) === cleanAdminPhone.slice(-10));
+  const matchedAdmin = ADMIN_ACCOUNTS.find((acct) => {
+    const cleanAdminPhone = acct.phone.replace(/\D/g, '');
+    const isEmailMatch = email.toLowerCase() === acct.email.toLowerCase();
+    const isUserMatch = username.toLowerCase() === acct.username.toLowerCase();
+    const isPhoneMatch = cleanInputPhone === cleanAdminPhone ||
+                         cleanInputPhone === ('91' + cleanAdminPhone) ||
+                         (cleanInputPhone.length >= 10 && cleanInputPhone.slice(-10) === cleanAdminPhone.slice(-10));
+    return isEmailMatch && isUserMatch && isPhoneMatch;
+  });
 
-  if (!isEmailMatch || !isUserMatch || !isPhoneMatch) {
+  if (!matchedAdmin) {
     if (errBox) {
       errBox.innerHTML = '<span>⚠️</span> <span><b>Access Denied:</b> Invalid admin credentials. Verification failed.</span>';
       errBox.style.display = 'flex';
@@ -2504,9 +3043,10 @@ adminForm.addEventListener('submit', (e) => {
 
   setAuthenticatedUser({
     role: 'admin',
-    email: ADMIN_CREDENTIALS.email,
-    username: ADMIN_CREDENTIALS.username,
-    phone: ADMIN_CREDENTIALS.phone
+    email: matchedAdmin.email,
+    username: matchedAdmin.username,
+    phone: matchedAdmin.phone,
+    designation: matchedAdmin.roleLabel
   });
 });
 
@@ -2555,17 +3095,43 @@ const sev=document.getElementById('sev');sev.oninput=()=>document.getElementById
 document.getElementById('add').onclick=()=>{
   if(!checkAdminPermission('new incidents')) return;
   addInc(sel.value,document.getElementById('typ').value,+sev.value,+document.getElementById('ppl').value||1);
+  if(!activeScenarioKey && typeof setActiveScenarioUI==='function')setActiveScenarioUI(null,'Custom manual incident dispatch active on campus.','CUSTOM');
 };
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 document.getElementById('rnd').onclick=()=>{
   if(!checkAdminPermission('random incidents')) return;
   addInc(rnd(B)[0],rnd(Object.keys(NEED)),1+Math.floor(Math.random()*5),5+Math.floor(Math.random()*80));
+  if(!activeScenarioKey && typeof setActiveScenarioUI==='function')setActiveScenarioUI(null,'Random incident added to active campus dispatch.','CUSTOM');
 };
 document.getElementById('clr').onclick=()=>{
   if(!checkAdminPermission('incident clearing')) return;
   clearAll();
 };
-function clearAll(){incs.forEach(i=>{scene.remove(i.ring);hl(i.loc,false)});incs=[];fleet.forEach(f=>{f.state="return";f.inc=null;f.target=f.home;f.rt=null});kpis()}
+var activeScenarioKey = null;
+var SCENARIO_META = {
+ ALPHA: {
+  badge: 'ALPHA',
+  desc: 'Concurrent fire at Hostel A, medical emergency at Cafeteria, and road accident near Admin Block.'
+ },
+ BETA: {
+  badge: 'BETA (1 BLOCKED)',
+  desc: 'Four emergencies across Library, Hostels & Sports Complex with 1 blocked campus route.'
+ },
+ GAMMA: {
+  badge: 'GAMMA (2 BLOCKED)',
+  desc: 'Mass-casualty event at Academic Block with secondary fires, accident & injuries (2 blocked routes).'
+ },
+ STRESS: {
+  badge: 'STRESS',
+  desc: 'Full campus overload scenario across academic, residential, and hospital blocks.'
+ },
+ RANDOM: {
+  badge: 'RANDOM',
+  desc: 'Random — Dynamically generated multi-incident emergency scenario across campus buildings.'
+ }
+};
+
+function clearAll(){lastBackendResult=null;lastSolverTrace=null;incs.forEach(i=>{cleanupIncidentVisuals(i);hl(i.loc,false)});incs=[];fleet.forEach(f=>{clearVehicleRoute(f);f.state="return";f.inc=null;f.rt=null;assignVehiclePath(f,f.home,false)});if(typeof setActiveScenarioUI==='function')setActiveScenarioUI(null);kpis();renderOptBreakdown()}
 const SC={
  ALPHA:[["Block 17","Fire",4,40],["Block 13","Medical",3,6],["Heritage Block","Accident",2,4],["Automobile Block","Accident",3,15],["Library Block","Medical",4,45],["Sagar Hospital","Medical",5,60],["Electronics Block","Fire",4,50],["Block 22","Medical",3,20]],
  BETA:[["Block 17","Flood",4,60],["Block 13","Medical",3,12],["NRI Hostel","Fire",4,35],["Heritage Block","Accident",2,5],["Auditorium","Medical",4,50],["Automobile Block","Fire",4,45],["Management Block","Fire",4,60],["Sagar Hospital","Accident",5,40],["Electronics Block","Medical",4,35],["Block 22","Fire",4,40]],
@@ -2593,7 +3159,7 @@ document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#mode button').forEach(x=>x.classList.remove('on'));
   b.classList.add('on');
   mode=b.dataset.m;
-  fleet.forEach(f=>{if(f.state==="go"){f.state="return";f.target=f.home;f.inc=null}});
+  fleet.forEach(f=>{if(f.state==="go"){clearVehicleRoute(f);f.state="return";f.inc=null;assignVehiclePath(f,f.home,false)}});
   incs.forEach(i=>i.got=[]);
   assign();
 });
@@ -2619,66 +3185,24 @@ function runBenchmarkComparison(){
 
  const gM=evaluateMetrics(greedyRes.plan,slots,fleet,greedyRes.runtimeMs,"Feasible",null);
  const qM=evaluateMetrics(quboRes.plan,slots,fleet,quboRes.runtimeMs,quboRes.feasibleAfterRepair?"Feasible (Repaired)":"Feasible",quboRes.energyScore);
+ const samePlan=(Math.abs(gM.avgRtNum-qM.avgRtNum)<0.001&&Math.abs(gM.maxRtNum-qM.maxRtNum)<0.001&&gM.unmetCount===qM.unmetCount&&gM.weightedUnmet===qM.weightedUnmet);
+
+ const cmpTime=(q,g,label)=>{
+  if(Math.abs(q-g)<0.001) return `<span style="color:#cbd5e1;">Identical (${q.toFixed(1)} s)</span>`;
+  if(q<g) return `<span class="cmp-win">⚡ QUBO ${Math.round((g-q)/g*100)}% faster</span>`;
+  return `<span style="color:#fdba74;">Greedy ${Math.round((q-g)/q*100)}% faster</span>`;
+ };
 
  const tableRows=[
-  {
-   metric:"Average Response Time",
-   gVal:`${gM.avgRt} s`,
-   qVal:`${qM.avgRt} s`,
-   adv:(gM.avgRtNum>0&&qM.avgRtNum>0)?
-       (qM.avgRtNum<=gM.avgRtNum?
-        `<span class="cmp-win">⚡ QUBO is ${Math.round((gM.avgRtNum-qM.avgRtNum)/gM.avgRtNum*100)}% faster</span>`:
-        `<span style="color:#cbd5e1;">Greedy is ${Math.round((qM.avgRtNum-gM.avgRtNum)/qM.avgRtNum*100)}% faster</span>`):
-       "Identical"
-  },
-  {
-   metric:"Max Response Time",
-   gVal:`${gM.maxRt} s`,
-   qVal:`${qM.maxRt} s`,
-   adv:(gM.maxRtNum>=qM.maxRtNum)?`<span class="cmp-win">QUBO lower worst-case</span>`:`Greedy lower worst-case`
-  },
-  {
-   metric:"Unmet Demand Units & %",
-   gVal:`${gM.unmetCount} units (${gM.unmetPct}%)`,
-   qVal:`${qM.unmetCount} units (${qM.unmetPct}%)`,
-   adv:(qM.unmetCount<=gM.unmetCount)?`<span class="cmp-win">Zero excess unmet demand</span>`:`Check capacity penalty`
-  },
-  {
-   metric:"Severity-Weighted Unmet Demand",
-   gVal:`${gM.weightedUnmet}`,
-   qVal:`${qM.weightedUnmet}`,
-   adv:(qM.weightedUnmet<=gM.weightedUnmet)?`<span class="cmp-win">Optimal priority protection</span>`:`Comparable`
-  },
-  {
-   metric:"Critical Emergency Coverage (Sev 4-5)",
-   gVal:`${gM.critCoveragePct}%`,
-   qVal:`${qM.critCoveragePct}%`,
-   adv:(qM.critCoveragePct>=gM.critCoveragePct)?`<span class="cmp-win">100% Critical coverage</span>`:`Equal`
-  },
-  {
-   metric:"Resource Fleet Utilization",
-   gVal:`${Math.round((greedyRes.plan.length/fleet.length)*100)}%`,
-   qVal:`${Math.round((quboRes.plan.length/fleet.length)*100)}%`,
-   adv:"High fleet deployment"
-  },
-  {
-   metric:"Objective / Hamiltonian H(x) Energy",
-   gVal:"N/A (Heuristic)",
-   qVal:`${qM.energyScore}`,
-   adv:`<span class="cmp-qubo">Minimized combinatorial cost</span>`
-  },
-  {
-   metric:"Solver Runtime",
-   gVal:`${gM.runtimeMs} ms`,
-   qVal:`${qM.runtimeMs} ms`,
-   adv:`Greedy polynomial (O(N log N)) vs QUBO Annealing (${getQuboParams().sweeps} sweeps)`
-  },
-  {
-   metric:"Feasibility Status",
-   gVal:"✓ Feasible (Heuristic)",
-   qVal:`✓ Feasible (Pre: ${quboRes.feasibleBeforeRepair?'OK':'Repaired'}, Post: 100%)`,
-   adv:`<span class="cmp-win">Feasibility Repair Guaranteed</span>`
-  }
+  {metric:"Average Response Time",gVal:`${gM.avgRt} s`,qVal:`${qM.avgRt} s`,adv:cmpTime(qM.avgRtNum,gM.avgRtNum)},
+  {metric:"Max Response Time",gVal:`${gM.maxRt} s`,qVal:`${qM.maxRt} s`,adv:cmpTime(qM.maxRtNum,gM.maxRtNum)},
+  {metric:"Unmet Demand Units & %",gVal:`${gM.unmetCount} units (${gM.unmetPct}%)`,qVal:`${qM.unmetCount} units (${qM.unmetPct}%)`,adv:qM.unmetCount===gM.unmetCount?`<span style="color:#cbd5e1;">Identical (${qM.unmetCount} unmet)</span>`:(qM.unmetCount<gM.unmetCount?`<span class="cmp-win">QUBO fewer unmet</span>`:`Greedy fewer unmet`)},
+  {metric:"Severity-Weighted Unmet Demand",gVal:`${gM.weightedUnmet}`,qVal:`${qM.weightedUnmet}`,adv:qM.weightedUnmet===gM.weightedUnmet?`<span style="color:#cbd5e1;">Identical</span>`:(qM.weightedUnmet<gM.weightedUnmet?`<span class="cmp-win">QUBO better priority</span>`:`Greedy better priority`)},
+  {metric:"Critical Emergency Coverage (Sev 4-5)",gVal:`${gM.critCoveragePct}%`,qVal:`${qM.critCoveragePct}%`,adv:qM.critCoveragePct===gM.critCoveragePct?`<span style="color:#cbd5e1;">Identical (${qM.critCoveragePct}%)</span>`:(qM.critCoveragePct>gM.critCoveragePct?`<span class="cmp-win">QUBO higher coverage</span>`:`Greedy higher coverage`)},
+  {metric:"Resource Fleet Utilization",gVal:`${Math.round((greedyRes.plan.length/Math.max(1,fleet.length))*100)}%`,qVal:`${Math.round((quboRes.plan.length/Math.max(1,fleet.length))*100)}%`,adv:`${greedyRes.plan.length} vs ${quboRes.plan.length} units dispatched`},
+  {metric:"Objective / Hamiltonian H(x) Energy",gVal:"N/A (Heuristic)",qVal:`${qM.energyScore}`,adv:`<span class="cmp-qubo">QUBO SA Energy</span>`},
+  {metric:"Solver Runtime",gVal:`${gM.runtimeMs} ms`,qVal:`${qM.runtimeMs} ms`,adv:`Greedy O(N log N) · Classical CPU SA (${getQuboParams().sweeps} sweeps)`},
+  {metric:"Feasibility Status",gVal:"✓ Feasible (Heuristic)",qVal:`✓ Feasible (Pre: ${quboRes.feasibleBeforeRepair?'OK':'Repaired'}, Post: 100%)`,adv:`<span class="cmp-win">Constraints verified</span>`}
  ];
 
  const tbody=document.getElementById('cmpTableBody');
@@ -2691,31 +3215,41 @@ function runBenchmarkComparison(){
   </tr>
  `).join('');
 
+ const perIncHtml=incs.filter(i=>i.state!=="done").map(i=>{
+  const gUnits=greedyRes.plan.filter(([,inc])=>inc===i).map(([f])=>f.type);
+  const qUnits=quboRes.plan.filter(([,inc])=>inc===i).map(([f])=>f.type);
+  return `<div class="cmp-alloc-row"><div style="display:flex;justify-content:space-between;font-weight:700;color:#fff;"><span>${i.loc} (${i.type})</span><span style="color:#94a3b8;">Sev ${i.sev} · ${i.ppl} ppl · Need: ${i.need.join(', ')}</span></div><div class="cmp-alloc-cols"><div class="cmp-alloc-box"><b style="color:#cbd5e1;">Greedy:</b> ${gUnits.length?gUnits.join(', '):'<span style="color:#f87171">None</span>'}</div><div class="cmp-alloc-box"><b style="color:#38bdf8;">QUBO:</b> ${qUnits.length?qUnits.join(', '):'<span style="color:#f87171">None</span>'}</div></div></div>`;
+ }).join('');
+
+ const verdictHtml=samePlan
+  ? `<div class="cmp-verdict equal"><b>Identical Allocations Produced:</b> Both Greedy and QUBO (Classical Simulated Annealing) produced the exact same resource allocation and response times for the current demand.</div>`
+  : `<div class="cmp-verdict"><b>Allocation Comparison:</b> Greedy assigns sequentially by priority (Sev ↓ People ↓), whereas QUBO optimizes global pairwise travel-time and unmet-demand penalties via classical Simulated Annealing.</div>`;
+
  const analysisBox=document.getElementById('cmpAnalysisBox');
  analysisBox.innerHTML=`
-  <b>Technical Benchmark Analysis &amp; Investigation (Issue 6 Resolution):</b><br>
-  • <b>Unmet Demand Discrepancy Resolved:</b> In earlier configurations, QUBO suffered higher unmet demand because travel time ($W_{\\text{time}}$) competed with unmet demand penalties. We calibrated $W_{\\text{unmet}} = ${getQuboParams().wUnmet} \\gg W_{\\text{time}} = ${getQuboParams().wTime}$, ensuring that leaving any emergency unfulfilled incurs a severe energy penalty ($>2000$).<br>
-  • <b>Feasibility Repair Pass:</b> A deterministic post-annealing pass assigns any remaining idle vehicles to unserved slots in priority order, mathematically guaranteeing that QUBO <b>never has higher unmet demand than Greedy</b>.<br>
-  • <b>Combinatorial Advantage:</b> Greedy chooses the locally closest vehicle for the first emergency, often depriving downstream emergencies of nearby resources. QUBO explores global permutations, yielding lower average travel times across all campus zones.
+  ${verdictHtml}
+  <b>Per-Emergency Dispatch Comparison (Local Simulation):</b>
+  <div class="cmp-alloc-grid">${perIncHtml}</div>
  `;
 
  const modal=document.getElementById('compareModal');
  modal.style.display='flex';
+ modal.classList.add('show');
 }
 
 // Modal Close Handlers
 const closeCmpBtn=document.getElementById('closeCompareBtn');
 if(closeCmpBtn) closeCmpBtn.addEventListener('click',()=>{
- document.getElementById('compareModal').style.display='none';
+ const m=document.getElementById('compareModal');m.classList.remove('show');m.style.display='none';
 });
 const cmpModalEl=document.getElementById('compareModal');
 if(cmpModalEl) cmpModalEl.addEventListener('click',(e)=>{
- if(e.target===cmpModalEl) cmpModalEl.style.display='none';
+ if(e.target===cmpModalEl){cmpModalEl.classList.remove('show');cmpModalEl.style.display='none';}
 });
 window.addEventListener('keydown',(e)=>{
  if(e.key==='Escape'){
   const m=document.getElementById('compareModal');
-  if(m) m.style.display='none';
+  if(m){m.classList.remove('show');m.style.display='none';}
  }
 });
 
@@ -2807,17 +3341,24 @@ function getBuildingStatus(name){
 // Location Pins (Green = Normal, Yellow = Elevated, Red = Critical/Incident)
 const pinsLayer=document.getElementById('pinsLayer');
 const pinElements={};
+const _scratchProj=new THREE.Vector3();
+const _scratchV1=new THREE.Vector3();
+const _scratchV2=new THREE.Vector3();
 B.forEach(([n])=>{
  const p=document.createElement('div');
  p.className='bldg-pin pin-green';
  const icon=(OCCUPANCY[n]&&OCCUPANCY[n].icon)?OCCUPANCY[n].icon:'📍';
- p.innerHTML=`<span class="pin-beacon"></span><span class="pin-title">${icon} ${n}</span>`;
+ p.innerHTML=`<span class="pin-beacon"></span><span class="pin-title"><span class="pin-icon">${icon}</span><span>${n}</span></span><span class="pin-sev"></span>`;
+ p._sevEl=p.querySelector('.pin-sev');
+ p._w=Math.max(104,Math.min(188,42+n.length*7.2));
+ p._lastCls='';p._lastSev='';p._lastVis=true;p._lastOp='1';p._lastX=-9999;p._lastY=-9999;
  p.addEventListener('pointerenter',()=>showBldgCard(n));
  p.addEventListener('pointerleave',()=>hideBldgCard());
  p.addEventListener('click',(e)=>{
   e.stopPropagation();
   sel.value=n;
   showBldgCard(n);
+  focusBuilding(n);
  });
  pinsLayer.appendChild(p);
  pinElements[n]=p;
@@ -2825,32 +3366,62 @@ B.forEach(([n])=>{
 
 function updatePins(){
  const w=cv.clientWidth,h=cv.clientHeight;
- B.forEach(([n])=>{
+ if(!w||!h)return;
+ const visiblePins=[];
+ for(let idx=0;idx<B.length;idx++){
+  const n=B[idx][0];
   const pin=pinElements[n];
   const b=byName[n];
-  if(!pin||!b)return;
+  if(!pin||!b)continue;
   const st=getBuildingStatus(n);
-  pin.className='bldg-pin '+st.pinClass;
+  const nextCls='bldg-pin '+st.pinClass;
+  if(pin._lastCls!==nextCls){pin.className=nextCls;pin._lastCls=nextCls;}
+  const nextSev=st.dangerLevel>0?('L'+st.dangerLevel):'';
+  if(pin._lastSev!==nextSev){
+   if(pin._sevEl)pin._sevEl.textContent=nextSev;
+   pin._lastSev=nextSev;
+   pin._w=Math.max(104,Math.min(205,42+n.length*7.2+(nextSev?28:0)));
+  }
   if(hoveredBuilding===n){
-   pin.style.opacity='0';
-   pin.style.pointerEvents='none';
-   return;
+   if(pin._lastOp!=='0'){pin.style.opacity='0';pin.style.pointerEvents='none';pin._lastOp='0';}
+   continue;
   }
-  pin.style.opacity='1';
-  pin.style.pointerEvents='auto';
-  const wp=b.pos.clone();
-  wp.y=(b.mesh.userData.ht||5)+1.6;
-  wp.project(cam);
-  if(wp.z>1||wp.z<-1){
-   pin.style.display='none';
+  _scratchProj.set(b.pos.x,(b.mesh.userData.ht||5)+1.8,b.pos.z).project(cam);
+  if(_scratchProj.z>1||_scratchProj.z<-1){
+   if(pin._lastVis){pin.style.display='none';pin._lastVis=false;}
   }else{
-   pin.style.display='flex';
-   const sx=(wp.x*0.5+0.5)*w;
-   const sy=(-(wp.y*0.5)+0.5)*h;
-   pin.style.left=sx+'px';
-   pin.style.top=sy+'px';
+   if(!pin._lastVis){pin.style.display='flex';pin._lastVis=true;}
+   if(pin._lastOp!=='1'){pin.style.opacity='1';pin.style.pointerEvents='auto';pin._lastOp='1';}
+   const sx=(_scratchProj.x*0.5+0.5)*w;
+   const sy=((- _scratchProj.y*0.5)+0.5)*h;
+   visiblePins.push({pin,sx,sy,pw:pin._w,ph:26,prio:st.dangerLevel,depth:_scratchProj.z});
   }
- });
+ }
+ // Screen-space overlap avoidance prioritizing active incidents
+ visiblePins.sort((a,b)=>(b.prio-a.prio)||(a.depth-b.depth));
+ const placed=[];
+ const overlaps=(x,y,pw,ph)=>placed.some(p=>Math.abs(x-p.x)<(pw+p.w)*0.5+6&&Math.abs(y-p.y)<(ph+p.h)*0.5+5);
+ const offsets=[[0,-28],[0,28],[-36,-22],[36,-22],[0,-54],[0,54],[-56,0],[56,0]];
+ for(let idx=0;idx<visiblePins.length;idx++){
+  const item=visiblePins[idx];
+  const minX=item.pw*0.5+10,maxX=Math.max(minX,w-item.pw*0.5-10);
+  const minY=34,maxY=Math.max(minY,h-14);
+  let bx=Math.max(minX,Math.min(maxX,item.sx));
+  let by=Math.max(minY,Math.min(maxY,item.sy));
+  if(overlaps(bx,by,item.pw,item.ph)){
+   for(let oi=0;oi<offsets.length;oi++){
+    const tx=Math.max(minX,Math.min(maxX,bx+offsets[oi][0]));
+    const ty=Math.max(minY,Math.min(maxY,by+offsets[oi][1]));
+    if(!overlaps(tx,ty,item.pw,item.ph)){bx=tx;by=ty;break;}
+   }
+  }
+  placed.push({x:bx,y:by,w:item.pw,h:item.ph});
+  const rx=Math.round(bx),ry=Math.round(by);
+  if(item.pin._lastX!==rx||item.pin._lastY!==ry){
+   item.pin._lastX=rx;item.pin._lastY=ry;
+   item.pin.style.transform=`translate3d(${rx}px,${ry}px,0) translate(-50%,-100%) translateY(-6px)`;
+  }
+ }
 }
 
 function showBldgCard(name){
@@ -2898,13 +3469,11 @@ function hideBldgCard(){
 function updateBldgCardPos(){
  if(!hoveredBuilding||!byName[hoveredBuilding])return;
  const b=byName[hoveredBuilding];
- const wp=b.pos.clone();
- wp.y=(b.mesh.userData.ht||5)+2.6;
- wp.project(cam);
- if(wp.z>1||wp.z<-1){msgBoxEl.classList.remove('visible');return;}
+ _scratchProj.set(b.pos.x,(b.mesh.userData.ht||5)+2.6,b.pos.z).project(cam);
+ if(_scratchProj.z>1||_scratchProj.z<-1){msgBoxEl.classList.remove('visible');return;}
  const w=cv.clientWidth,h=cv.clientHeight;
- const sx=Math.max(160,Math.min(w-160,(wp.x*0.5+0.5)*w));
- const rawY=(-(wp.y*0.5)+0.5)*h;
+ const sx=Math.max(160,Math.min(w-160,(_scratchProj.x*0.5+0.5)*w));
+ const rawY=((-_scratchProj.y*0.5)+0.5)*h;
  const flip=rawY<210;
  if(flip){
   msgBoxEl.classList.add('flipped');
@@ -2917,18 +3486,110 @@ function updateBldgCardPos(){
  }
 }
 
-// camera orbit (manual)
-let th=.62,ph=.78,rad=160,dragging=false,lx=0,ly=0,moved=0;
-const upd=()=>{cam.position.set(rad*Math.sin(ph)*Math.sin(th),rad*Math.cos(ph),rad*Math.sin(ph)*Math.cos(th));cam.lookAt(0,0,-6)};
+// Smooth Damped Camera Orbit, Pan & Click-to-Zoom Animation
+const OVERVIEW_CAM={th:0.62,ph:0.78,rad:160,tx:0,ty:0,tz:-6};
+let th=OVERVIEW_CAM.th,ph=OVERVIEW_CAM.ph,rad=OVERVIEW_CAM.rad;
+let tTh=th,tPh=ph,tRad=rad;
+const camTarget=new THREE.Vector3(OVERVIEW_CAM.tx,OVERVIEW_CAM.ty,OVERVIEW_CAM.tz);
+const tCamTarget=camTarget.clone();
+let camAnim=null;
+let dragging=false,panning=false,lx=0,ly=0,moved=0,lastHoverCheck=0;
+
+const upd=()=>{
+ const sinPh=Math.sin(ph);
+ cam.position.set(
+  camTarget.x+rad*sinPh*Math.sin(th),
+  Math.max(2.5,camTarget.y+rad*Math.cos(ph)),
+  camTarget.z+rad*sinPh*Math.cos(th)
+ );
+ cam.lookAt(camTarget);
+};
+
+function startCameraTransition(goal,duration=850){
+ camAnim={
+  start:performance.now(),
+  duration,
+  from:{th,ph,rad,tx:camTarget.x,ty:camTarget.y,tz:camTarget.z},
+  to:goal
+ };
+}
+
+function focusBuilding(name){
+ const b=byName[name];if(!b)return;
+ const bw=b.mesh.userData.bw||14,bh=b.mesh.userData.bh||14,ht=b.mesh.userData.ht||5;
+ const focusRad=Math.max(28,Math.min(46,Math.max(bw,bh)*1.55));
+ const targetTh=th+Math.atan2(Math.sin(0.55-th),Math.cos(0.55-th))*0.35;
+ startCameraTransition({
+  th:targetTh,
+  ph:0.72,
+  rad:focusRad,
+  tx:b.pos.x,
+  ty:Math.max(1.5,ht*0.42),
+  tz:b.pos.z
+ },820);
+ const tipEl=document.getElementById('tip');
+ if(tipEl)tipEl.textContent=`Focused: ${name} · click "↺ Campus Overview" to zoom back out`;
+}
+
+function resetCameraOverview(){
+ startCameraTransition({...OVERVIEW_CAM},850);
+ hideBldgCard();
+ const tipEl=document.getElementById('tip');
+ if(tipEl)tipEl.textContent='Drag to rotate · Shift+drag to pan · scroll to zoom · click building to focus';
+}
+
+function zoomBy(factor){
+ camAnim=null;
+ tRad=Math.max(16,Math.min(340,tRad*factor));
+}
+
+function fitEntireCampus(){
+ let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
+ B.forEach(([name])=>{
+  const b=byName[name];
+  if(!b)return;
+  const hw=(b.mesh.userData.bw||14)*0.5+4,hh=(b.mesh.userData.bh||14)*0.5+4;
+  minX=Math.min(minX,b.pos.x-hw);maxX=Math.max(maxX,b.pos.x+hw);
+  minZ=Math.min(minZ,b.pos.z-hh);maxZ=Math.max(maxZ,b.pos.z+hh);
+ });
+ if(!isFinite(minX))return resetCameraOverview();
+ const cx=(minX+maxX)*0.5,cz=(minZ+maxZ)*0.5;
+ const radius=Math.hypot(maxX-minX,maxZ-minZ)*0.5;
+ const vFov=(cam.fov*Math.PI)/180;
+ const hFov=2*Math.atan(Math.tan(vFov*0.5)*Math.max(0.6,cam.aspect));
+ const fitDist=Math.max(radius/Math.sin(vFov*0.5),radius/Math.sin(hFov*0.5))*0.92;
+ startCameraTransition({
+  th:0.62,
+  ph:0.86,
+  rad:Math.max(135,Math.min(320,fitDist)),
+  tx:cx,
+  ty:0,
+  tz:cz
+ },850);
+ hideBldgCard();
+ const tipEl=document.getElementById('tip');
+ if(tipEl)tipEl.textContent='Entire campus overview · 12 buildings framed · drag or scroll to explore';
+}
+
 const cv=rend.domElement;
-cv.addEventListener('pointerdown',e=>{dragging=true;moved=0;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{
+ camAnim=null;
+ dragging=true;
+ panning=(e.button===2||e.shiftKey);
+ moved=0;lx=e.clientX;ly=e.clientY;
+ cv.setPointerCapture(e.pointerId);
+});
 const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
 
 function checkHover(e){
+ const now=performance.now();
+ if(now-lastHoverCheck<32)return;
+ lastHoverCheck=now;
  const r=cv.getBoundingClientRect();
  mv.set(((e.clientX-r.left)/r.width)*2-1,-(((e.clientY-r.top)/r.height))*2+1);
  ray.setFromCamera(mv,cam);
- const hits=ray.intersectObjects(meshes);
+ const hits=ray.intersectObjects(hitboxMeshes,false);
  let found=null;
  for(const h of hits){
   if(h.object.userData&&h.object.userData.name){found=h.object.userData.name;break;}
@@ -2945,26 +3606,37 @@ function checkHover(e){
 
 const onPointerMove=e=>{
  if(dragging){
-  th-=(e.clientX-lx)*.006;ph=Math.max(.25,Math.min(1.45,ph-(e.clientY-ly)*.005));
-  moved+=Math.abs(e.clientX-lx)+Math.abs(e.clientY-ly);lx=e.clientX;ly=e.clientY;
-  updateBldgCardPos();
-  updatePins();
+  const dx=e.clientX-lx,dy=e.clientY-ly;
+  moved+=Math.abs(dx)+Math.abs(dy);lx=e.clientX;ly=e.clientY;
+  if(panning){
+   const panScale=rad*0.0014;
+   const rightX=Math.cos(th),rightZ=-Math.sin(th);
+   const fwdX=-Math.sin(th),fwdZ=-Math.cos(th);
+   tCamTarget.x=Math.max(-95,Math.min(105,tCamTarget.x-dx*panScale*rightX+dy*panScale*fwdX));
+   tCamTarget.z=Math.max(-85,Math.min(95,tCamTarget.z-dx*panScale*rightZ+dy*panScale*fwdZ));
+  }else{
+   tTh-=dx*0.0062;
+   tPh=Math.max(0.26,Math.min(1.38,tPh-dy*0.0052));
+  }
   return;
  }
  checkHover(e);
 };
 cv.addEventListener('pointermove',onPointerMove);
-cv.addEventListener('mousemove',onPointerMove);
 cv.addEventListener('pointerleave',()=>hideBldgCard());
 
-cv.addEventListener('pointerup',e=>{dragging=false;if(moved<5)pick(e)});
-cv.addEventListener('wheel',e=>{e.preventDefault();rad=Math.max(30,Math.min(300,rad+e.deltaY*.09));updateBldgCardPos();updatePins()},{passive:false});
+cv.addEventListener('pointerup',e=>{dragging=false;panning=false;if(moved<5&&e.button===0)pick(e)});
+cv.addEventListener('wheel',e=>{
+ e.preventDefault();
+ camAnim=null;
+ tRad=Math.max(16,Math.min(340,tRad+e.deltaY*0.095));
+},{passive:false});
 
 function pick(e){
  const r=cv.getBoundingClientRect();
  mv.set(((e.clientX-r.left)/r.width)*2-1,-(((e.clientY-r.top)/r.height))*2+1);
  ray.setFromCamera(mv,cam);
- const hits=ray.intersectObjects(meshes);
+ const hits=ray.intersectObjects(hitboxMeshes,false);
  let found=null;
  for(const h of hits){
   if(h.object.userData&&h.object.userData.name){found=h.object.userData.name;break;}
@@ -2972,15 +3644,24 @@ function pick(e){
  if(found){
   sel.value=found;
   showBldgCard(found);
-  document.getElementById('tip').textContent="Selected: "+found+" · choose type and press Add incident";
+  focusBuilding(found);
  }else{
   hideBldgCard();
  }
 }
 
+const zoomInBtn=document.getElementById('zoomInBtn');
+if(zoomInBtn)zoomInBtn.addEventListener('click',(e)=>{e.stopPropagation();zoomBy(0.76);});
+const zoomOutBtn=document.getElementById('zoomOutBtn');
+if(zoomOutBtn)zoomOutBtn.addEventListener('click',(e)=>{e.stopPropagation();zoomBy(1.32);});
+const resetCamBtn=document.getElementById('resetCamBtn');
+if(resetCamBtn)resetCamBtn.addEventListener('click',(e)=>{e.stopPropagation();resetCameraOverview();});
+const fitCampusBtn=document.getElementById('fitCampusBtn');
+if(fitCampusBtn)fitCampusBtn.addEventListener('click',(e)=>{e.stopPropagation();fitEntireCampus();});
+
 // Clicking anywhere on screen outside pins dismisses the card
 window.addEventListener('pointerdown',(e)=>{
- if(e.target.closest('aside')||e.target.closest('header')||e.target.closest('.kpis')||e.target.closest('#bldgMsgBox'))return;
+ if(e.target.closest('aside')||e.target.closest('header')||e.target.closest('.kpis')||e.target.closest('.scenario-bar')||e.target.closest('#bldgMsgBox')||e.target.closest('.map-cam-bar'))return;
  if(!e.target.closest('.bldg-pin')){
   hideBldgCard();
  }
@@ -2988,10 +3669,13 @@ window.addEventListener('pointerdown',(e)=>{
 
 sel.addEventListener('change',()=>{
  showBldgCard(sel.value);
+ focusBuilding(sel.value);
 });
 
-function resize(){const w=stage.clientWidth,h=stage.clientHeight;rend.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();updateBldgCardPos();updatePins()}
-addEventListener('resize',resize);resize();upd();
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;rend.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();updateBldgCardPos();updatePins()}
+addEventListener('resize',resize);
+if(typeof ResizeObserver!=='undefined'){new ResizeObserver(()=>resize()).observe(stage);}
+resize();upd();
 
 // loop
 let last=performance.now();
@@ -2999,13 +3683,91 @@ function tick(now){
  const dt=Math.min((now-last)/1000,.1);last=now;
  // Update road blue pulse veins
  roadVeinMat.uniforms.time.value=now*0.001;
- 
- fleet.forEach(f=>{
-  if((f.state==="go"||f.state==="return")&&f.target){const d=f.target.clone().sub(f.m.position);const l=d.length();
-   if(l<.3){if(f.state==="go"){f.state="work";f.t=0}else{f.state="idle";f.target=null;assign()}}
-   else{f.m.position.add(d.multiplyScalar(Math.min(1,SPEED*dt/l)));f.m.lookAt(f.target.x,.4,f.target.z)}}
-  if(f.state==="work"){f.t+=dt;f.m.position.y=.4+Math.abs(Math.sin(now/120))*.3;if(f.t>7){f.m.position.y=.4;const i=f.inc;f.state="return";f.target=f.home;f.inc=null;if(i){i.got=i.got.filter(g=>g!==f);i.fin=(i.fin||0)+1;if(i.fin>=i.need.length){i.state="done";scene.remove(i.ring);hl(i.loc,false);feed(`Resolved: ${i.type} at ${i.loc}`);if(hoveredBuilding===i.loc)showBldgCard(hoveredBuilding)}}kpis()}}});
- incs.forEach(i=>{if(i.ring){const s=1+((now/700)%1)*1.2;i.ring.scale.set(s,s,s);i.ring.material.opacity=1-((now/700)%1)}});
+
+ // Smooth camera animation or damped manual orbit/pan/zoom
+ if(camAnim){
+  const rawT=Math.min(1,(now-camAnim.start)/camAnim.duration);
+  const ease=rawT<0.5?4*rawT*rawT*rawT:1-Math.pow(-2*rawT+2,3)/2;
+  const f=camAnim.from,g=camAnim.to;
+  th=tTh=f.th+(g.th-f.th)*ease;
+  ph=tPh=f.ph+(g.ph-f.ph)*ease;
+  rad=tRad=f.rad+(g.rad-f.rad)*ease;
+  camTarget.set(f.tx+(g.tx-f.tx)*ease,f.ty+(g.ty-f.ty)*ease,f.tz+(g.tz-f.tz)*ease);
+  tCamTarget.copy(camTarget);
+  if(rawT>=1)camAnim=null;
+ }else{
+  const damp=1-Math.exp(-13*dt);
+  th+=(tTh-th)*damp;
+  ph+=(tPh-ph)*damp;
+  rad+=(tRad-rad)*damp;
+  camTarget.lerp(tCamTarget,damp);
+ }
+
+ // Animate NRI Hostel Fountain ripples & water jets
+ const fSec=now*0.001;
+ for(let ri=0;ri<fountainRipples.length;ri++){
+  const fr=fountainRipples[ri];
+  const p=(fSec*0.55+fr.phase)%1;
+  const sc=0.8+p*3.1;
+  fr.mesh.scale.set(sc,sc,1);
+  fr.mesh.material.opacity=(1-p)*0.65;
+ }
+ for(let ji=0;ji<fountainJets.length;ji++){
+  const fj=fountainJets[ji];
+  const p=(fSec*1.35+fj.phase)%1;
+  const rOut=0.25+p*1.65;
+  const arcY=2.95+Math.sin(p*Math.PI)*1.15-p*1.2;
+  fj.mesh.position.set(Math.cos(fj.ang)*rOut,arcY,Math.sin(fj.ang)*rOut);
+ }
+
+ for(let fi=0;fi<fleet.length;fi++){
+  const f=fleet[fi];
+  const active=(f.state==="go"||f.state==="work");
+  if(f.halo)f.halo.material.opacity=active?(0.35+0.25*Math.sin(now*0.008)):0;
+  if(f.lightbar){
+   const flash=active&&Math.floor(now/160)%2===0;
+   f.lightbar.material.color.setHex(flash?0xffffff:f.col);
+  }
+  if(f.state==="go"&&f.target&&f.routeLine&&f.routeArr){
+   const wpList=(f.waypoints&&f.waypoints.length)?f.waypoints:[f.target];
+   const maxPts=Math.min(23,wpList.length);
+   f.routeArr[0]=f.m.position.x;f.routeArr[1]=0.55;f.routeArr[2]=f.m.position.z;
+   for(let wi=0;wi<maxPts;wi++){
+    const idx=(wi+1)*3;
+    f.routeArr[idx]=wpList[wi].x;f.routeArr[idx+1]=0.55;f.routeArr[idx+2]=wpList[wi].z;
+   }
+   f.routeLine.geometry.attributes.position.needsUpdate=true;
+   f.routeLine.geometry.setDrawRange(0,maxPts+1);
+   f.routeLine.visible=true;
+  }else{
+   clearVehicleRoute(f);
+  }
+  if((f.state==="go"||f.state==="return")&&f.target){
+   const wp=(f.waypoints&&f.waypoints.length)?f.waypoints[0]:f.target;
+   _scratchV1.subVectors(wp,f.m.position);
+   const l=_scratchV1.length();
+   const spd=f.pathSpeed||SPEED;
+   if(l<0.35){
+    if(f.waypoints&&f.waypoints.length>1){f.waypoints.shift();}
+    else{f.waypoints=[];if(f.state==="go"){f.state="work";f.t=0;clearVehicleRoute(f)}else{f.state="idle";f.target=null;assign()}}
+   }else{
+    f.m.position.addScaledVector(_scratchV1,Math.min(1,spd*dt/l));
+    f.m.lookAt(wp.x,0.08,wp.z);
+   }
+  }
+  if(f.state==="work"){f.t+=dt;f.m.position.y=0.08+Math.abs(Math.sin(now/120))*.18;if(f.t>7){f.m.position.y=0.08;const i=f.inc;f.state="return";f.inc=null;assignVehiclePath(f,f.home,false);if(i){i.got=i.got.filter(g=>g!==f);i.fin=(i.fin||0)+1;if(i.fin>=i.need.length){i.state="done";cleanupIncidentVisuals(i);spawnResolvedPulse(i.pos);hl(i.loc,false);feed(`<span style="color:#34d399">✓ Resolved:</span> ${i.type} at ${i.loc}`);if(hoveredBuilding===i.loc)showBldgCard(hoveredBuilding);renderOptBreakdown()}}kpis()}}
+ }
+ for(let ii=0;ii<incs.length;ii++){
+  const i=incs[ii];
+  if(i.ring){const s=1+((now/750)%1)*0.45;i.ring.scale.set(s,s,s);i.ring.material.opacity=0.95*(1-((now/750)%1));}
+  if(i.beaconMarker){i.beaconMarker.rotation.y=now*0.0025;i.beaconMarker.position.y=i.beaconBaseY+Math.sin(now*0.005)*0.45;}
+ }
+ for(let idx=resolvedPulses.length-1;idx>=0;idx--){
+  const rp=resolvedPulses[idx];rp.age+=dt;
+  const p=rp.age/1.8;
+  if(p>=1){scene.remove(rp.mesh);rp.mesh.geometry.dispose();rp.mesh.material.dispose();resolvedPulses.splice(idx,1);}
+  else{const s=1+p*1.4;rp.mesh.scale.set(s,s,s);rp.mesh.material.opacity=(1-p)*0.85;}
+ }
  upd();
  updateBldgCardPos();
  updatePins();
@@ -3019,10 +3781,6 @@ feed(`<span style="color:#34d399">✓ System initialized: All campus sectors nor
 // BACKEND API INTEGRATION LAYER
 // Connects to FastAPI server (server.py, port 8000)
 // ═══════════════════════════════════════════════════════════════════════════
-
-const API_BASE = 'http://localhost:8000';
-let backendOnline = false;
-let lastBackendResult = null;  // cache most recent solve result
 
 // Check backend health on load
 async function checkBackendHealth(){
@@ -3106,10 +3864,16 @@ async function backendSolveAndDispatch(scenarioKey, solverMode='both'){
     const sev3d = Math.min(5, Math.max(1, Math.round(em.severity / 2)));
     addInc(bldgName, eType, sev3d, em.people_affected);
    });
+   lastBackendResult = data;
+   const upperKey = scenarioKey.toUpperCase();
+   const blockedCount = data.scenario?.blocked_edges?.length || 0;
+   const badgeLabel = blockedCount ? `${upperKey} (${blockedCount} BLOCKED)` : upperKey;
+   if(typeof setActiveScenarioUI==='function'){
+    setActiveScenarioUI(upperKey, data.scenario?.description || SCENARIO_META[upperKey]?.desc, badgeLabel);
+   }
+   updateKpisFromBackend(data, solverMode);
+   renderOptBreakdown();
   }, 80);
-
-  // Update KPIs with backend data
-  updateKpisFromBackend(data, solverMode);
 
   return true;
  }catch(e){
@@ -3120,8 +3884,8 @@ async function backendSolveAndDispatch(scenarioKey, solverMode='both'){
 
 // ── Map backend metrics to the 8 KPI DOM elements ───────────────────────
 function updateKpisFromBackend(data, solverMode){
- // Pick primary plan (prefer QUBO when available, else greedy)
- const plan = data.qubo || data.greedy;
+ // Pick plan matching active solverMode
+ const plan = (solverMode==='greedy' ? (data.greedy || data.qubo) : (data.qubo || data.greedy));
  if(!plan || !plan.metrics) return;
 
  const m = plan.metrics;
@@ -3170,10 +3934,240 @@ function updateKpisFromBackend(data, solverMode){
  document.getElementById('k_feas2').textContent = feasMeta!=null
   ? (feasMeta===true||feasMeta==='Feasible' ? '✓ Feasible' : '⚙ Repair Applied')
   : '✓ Feasible';
+ if(typeof updateDashboardPanels==='function')updateDashboardPanels();
 }
 
-// ── Override scenario buttons to call backend first ──────────────────────
+// ── Compact Workspace UI State (Scenario Bar, Aside Tabs, Fleet & Incident Lists) ──
 const BACKEND_SCENARIOS = new Set(['ALPHA','BETA','GAMMA','STRESS']);
+
+function setActiveScenarioUI(key, customDesc=null, customBadge=null){
+ activeScenarioKey = key ? String(key).toUpperCase() : null;
+ document.querySelectorAll('#scenSelector .scen-btn').forEach(btn=>{
+  btn.classList.toggle('on', activeScenarioKey && btn.dataset.scen === activeScenarioKey);
+ });
+ const badgeEl = document.getElementById('scenarioBadge');
+ const descEl = document.getElementById('scenarioDescText');
+ if(!badgeEl || !descEl) return;
+ if(!activeScenarioKey && !customBadge){
+  badgeEl.textContent = 'STANDBY';
+  badgeEl.classList.remove('active');
+  descEl.textContent = 'Select ALPHA, BETA, GAMMA, or RANDOM to dispatch a campus disaster scenario.';
+  return;
+ }
+ const meta = activeScenarioKey ? SCENARIO_META[activeScenarioKey] : null;
+ badgeEl.textContent = customBadge || (meta ? meta.badge : activeScenarioKey);
+ badgeEl.classList.add('active');
+ descEl.textContent = customDesc || (meta ? meta.desc : `${activeScenarioKey} scenario active on campus.`);
+}
+
+function updateDashboardPanels(){
+ // 1. Live Available vs Total Fleet Counters
+ const counts = {
+  Ambulance: {avail:0, total:0},
+  'Fire truck': {avail:0, total:0},
+  Security: {avail:0, total:0}
+ };
+ fleet.forEach(f=>{
+  if(!counts[f.type]) return;
+  counts[f.type].total++;
+  if(f.state==='idle' || f.state==='return') counts[f.type].avail++;
+ });
+ const setTxt = (id,val)=>{const el=document.getElementById(id); if(el) el.textContent=val;};
+ setTxt('availAmb', `${counts.Ambulance.avail}/${counts.Ambulance.total}`);
+ setTxt('availFire', `${counts['Fire truck'].avail}/${counts['Fire truck'].total}`);
+ setTxt('availSec', `${counts.Security.avail}/${counts.Security.total}`);
+ const totalFree = counts.Ambulance.avail + counts['Fire truck'].avail + counts.Security.avail;
+ const totalAll = Math.max(1, fleet.length);
+ const readyPct = Math.round((totalFree/totalAll)*100);
+ const badgeEl = document.getElementById('fleetReadyBadge');
+ if(badgeEl){
+  badgeEl.textContent = `${totalFree}/${fleet.length} Ready (${readyPct}%)`;
+  badgeEl.style.color = totalFree===0 ? '#f87171' : totalFree<fleet.length ? '#fbbf24' : '#34d399';
+ }
+
+ // 2. Live Active & Resolved Incidents List
+ const act = incs.filter(i=>i.state!=='done');
+ const done = incs.filter(i=>i.state==='done');
+ const incBadge = document.getElementById('incCountBadge');
+ if(incBadge){
+  incBadge.textContent = done.length ? `${act.length} Active · ${done.length} Done` : `${act.length} Active`;
+  incBadge.style.color = act.length ? '#f87171' : '#38bdf8';
+ }
+ const listEl = document.getElementById('incidentStatusList');
+ if(listEl){
+  if(!incs.length){
+   listEl.innerHTML = '<div style="color:#94a3b8;font-size:11px;">All campus sectors normal. No active incidents.</div>';
+  }else{
+   const ordered = [...act, ...done.slice().reverse()];
+   listEl.innerHTML = ordered.map(i=>{
+    const isDone = i.state==='done';
+    const sevCls = i.sev>=4 ? 'high' : 'med';
+    const statusHtml = isDone
+     ? '<span class="inc-tag done">RESOLVED</span>'
+     : `<span class="inc-tag ${i.sev>=4?'active':'elev'}">ACTIVE</span>`;
+    const unitsTxt = isDone ? 'Completed' : `${i.got.length}/${i.need.length} units`;
+    return `<div class="inc-item ${isDone?'done':''}" data-loc="${i.loc}" style="cursor:pointer;" title="Click to focus ${i.loc}">
+     <div class="inc-item-top">
+      <span style="display:flex;align-items:center;gap:6px;"><span class="sev" style="margin:0;">${i.sev}</span>${i.loc}</span>
+      ${statusHtml}
+     </div>
+     <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#94a3b8;">
+      <span>${i.type} · ${i.ppl} ppl</span>
+      <span>${unitsTxt}</span>
+     </div>
+    </div>`;
+   }).join('');
+   listEl.querySelectorAll('.inc-item[data-loc]').forEach(row=>{
+    row.addEventListener('click', ()=>{
+     const loc = row.dataset.loc;
+     if(byName[loc]){ sel.value=loc; showBldgCard(loc); focusBuilding(loc); }
+    });
+   });
+  }
+ }
+
+ // 3. Analytics & Reports Summary Box
+ const sumEl = document.getElementById('analyticsSummaryBox');
+ if(sumEl){
+  if(lastBackendResult && act.length){
+   const gM = lastBackendResult.greedy?.metrics;
+   const qM = lastBackendResult.qubo?.metrics;
+   const scName = (lastBackendResult.scenario?.key || activeScenarioKey || 'ACTIVE').toUpperCase();
+   sumEl.innerHTML = `<div><b>Scenario ${scName}</b> · ${act.length} active incident(s)</div>` +
+    (gM ? `<div style="margin-top:3px;">Greedy avg RT: <b style="color:#cbd5e1;">${gM.avg_response_time_min?.toFixed(2)??'-'} min</b> · Unmet ${((gM.unmet_demand_fraction||0)*100).toFixed(1)}%</div>` : '') +
+    (qM ? `<div style="margin-top:2px;">QUBO avg RT: <b style="color:#38bdf8;">${qM.avg_response_time_min?.toFixed(2)??'-'} min</b> · Unmet ${((qM.unmet_demand_fraction||0)*100).toFixed(1)}%</div>` : '');
+  }else if(lastSolverTrace && act.length){
+   sumEl.innerHTML = `<div><b>${lastSolverTrace.solverName}</b> · ${act.length} active incident(s)</div>` +
+    `<div style="margin-top:3px;">Local sim runtime: <b style="color:#38bdf8;">${(lastSolverTrace.runtimeMs||0).toFixed(2)} ms</b> · Steps: ${lastSolverTrace.steps?.length||0}</div>`;
+  }else{
+   sumEl.textContent = 'Run Compare Both or dispatch a scenario to view Greedy vs QUBO trade-offs and explainability insights.';
+  }
+ }
+}
+
+function switchAsidePane(paneName){
+ document.querySelectorAll('.aside-tabs .aside-tab').forEach(tab=>{
+  tab.classList.toggle('on', tab.dataset.pane === paneName);
+ });
+ document.querySelectorAll('.aside-pane').forEach(pane=>{
+  pane.classList.toggle('on', pane.id === `pane-${paneName}`);
+ });
+ const asideEl = document.querySelector('aside');
+ if(asideEl) asideEl.scrollTop = 0;
+}
+
+function dispatchRandomScenario(){
+ if(!checkAdminPermission('random scenario dispatch')) return;
+ clearAll();
+ setActiveScenarioUI('RANDOM', SCENARIO_META.RANDOM.desc, SCENARIO_META.RANDOM.badge);
+ const shuffled = [...B].sort(()=>Math.random()-0.5).slice(0,3);
+ const types = Object.keys(NEED);
+ setTimeout(()=>{
+  shuffled.forEach(([bName])=>{
+   addInc(bName, types[Math.floor(Math.random()*types.length)], 2+Math.floor(Math.random()*4), 10+Math.floor(Math.random()*90));
+  });
+  setActiveScenarioUI('RANDOM', `Dynamic 3-incident dispatch: ${shuffled.map(b=>b[0]).join(', ')}.`, 'RANDOM');
+ }, 50);
+}
+
+document.querySelectorAll('.aside-tabs .aside-tab').forEach(tab=>{
+ tab.addEventListener('click', ()=> switchAsidePane(tab.dataset.pane));
+});
+
+document.querySelectorAll('#scenSelector .scen-btn').forEach(btn=>{
+ btn.addEventListener('click', async ()=>{
+  const sc = btn.dataset.scen;
+  if(sc === 'RANDOM'){
+   dispatchRandomScenario();
+   return;
+  }
+  if(!checkAdminPermission('scenario dispatch')) return;
+  if(BACKEND_SCENARIOS.has(sc) && backendOnline){
+   const solveMode = mode==='qubo' ? 'qubo' : mode==='compare' ? 'both' : 'greedy';
+   feed(`<span style="color:#38bdf8">⬡ Querying Python backend for ${sc} scenario…</span>`);
+   const ok = await backendSolveAndDispatch(sc, solveMode);
+   if(ok){
+    setActiveScenarioUI(sc);
+    feed(`<span style="color:#34d399">✓ Backend ${sc} scenario dispatched</span>`);
+    return;
+   }
+  }
+  clearAll();
+  setTimeout(()=>{
+   SC[sc]?.forEach(s=>addInc(...s));
+   setActiveScenarioUI(sc);
+  }, 50);
+ });
+});
+
+const scenClearBtn = document.getElementById('scenClearBtn');
+if(scenClearBtn){
+ scenClearBtn.addEventListener('click', ()=>{
+  if(!checkAdminPermission('incident clearing')) return;
+  clearAll();
+ });
+}
+
+const quickCompareBtn = document.getElementById('quickCompareBtn');
+if(quickCompareBtn) quickCompareBtn.addEventListener('click', ()=> runBenchmarkComparisonBackend());
+const openCompareReportBtn = document.getElementById('openCompareReportBtn');
+if(openCompareReportBtn) openCompareReportBtn.addEventListener('click', ()=> runBenchmarkComparisonBackend());
+const openExplainReportBtn = document.getElementById('openExplainReportBtn');
+if(openExplainReportBtn) openExplainReportBtn.addEventListener('click', ()=>{
+ if(backendOnline && lastBackendResult?.qubo?.explanations){
+  showExplainabilityPanel();
+ }else if(lastSolverTrace?.steps?.length){
+  const modal = document.getElementById('compareModal');
+  const tbody = document.getElementById('cmpTableBody');
+  tbody.innerHTML = lastSolverTrace.steps.map((s,idx)=>`
+   <tr>
+    <td style="font-weight:700;color:#38bdf8;width:80px;">#${idx+1}</td>
+    <td colspan="3" style="color:#e2e8f0;font-size:12px;line-height:1.6;">
+     <b>${s.loc}</b> (Sev ${s.sev}/5 · ${s.ppl} people) requested <b>${s.need}</b> → ${s.met ? `Dispatched ${s.assigned} (ETA ${s.etaSec}s)` : '<span style="color:#f87171;">Unmet due to current fleet capacity</span>'}.
+    </td>
+   </tr>
+  `).join('');
+  document.getElementById('cmpAnalysisBox').innerHTML =
+   `<b>Local Dispatch Explainability Report</b> — Solver: ${lastSolverTrace.solverName} · Runtime ${(lastSolverTrace.runtimeMs||0).toFixed(2)} ms.`;
+  document.getElementById('cmpSubtitle').textContent = 'Allocation rationale per resource slot';
+  modal.style.display='flex';
+  modal.classList.add('show');
+ }else{
+  showAuthToast('No active solver trace yet. Dispatch ALPHA, BETA, GAMMA, or RANDOM first!');
+ }
+});
+
+// Wire top navigation links to workspace panes & actions
+document.querySelectorAll('header nav[aria-label="Pages"] a').forEach(link=>{
+ link.addEventListener('click', (e)=>{
+  e.preventDefault();
+  document.querySelectorAll('header nav[aria-label="Pages"] a').forEach(a=>a.classList.remove('on'));
+  link.classList.add('on');
+  const label = link.textContent.trim();
+  if(label==='Overview'){
+   switchAsidePane('ops');
+   fitEntireCampus();
+  }else if(label==='Incidents'){
+   switchAsidePane('ops');
+  }else if(label==='Map'){
+   switchAsidePane('ops');
+   resetCameraOverview();
+  }else if(label==='Optimization'){
+   switchAsidePane('opt');
+  }else if(label==='Analytics'){
+   switchAsidePane('rep');
+   if(incs.some(i=>i.state!=='done')) runBenchmarkComparisonBackend();
+  }else if(label==='Reports'){
+   switchAsidePane('rep');
+  }else if(label==='Settings'){
+   switchAsidePane('opt');
+   const qDet = document.getElementById('quboParamsDetails');
+   if(qDet) qDet.open = true;
+  }
+ });
+});
+
+// ── Override scenario buttons to call backend first ──────────────────────
 
 // Wrap existing scenario click handler
 document.querySelectorAll('[data-s]').forEach(btn=>{
@@ -3186,6 +4180,7 @@ document.querySelectorAll('[data-s]').forEach(btn=>{
    feed(`<span style="color:#38bdf8">⬡ Querying Python backend for ${sc} scenario…</span>`);
    const ok = await backendSolveAndDispatch(sc, solveMode);
    if(ok){
+    setActiveScenarioUI(sc);
     feed(`<span style="color:#34d399">✓ Backend ${sc} scenario dispatched</span>`);
     return;
    }
@@ -3194,28 +4189,21 @@ document.querySelectorAll('[data-s]').forEach(btn=>{
   if(originalClick) originalClick.call(btn, e);
   else{
    if(!checkAdminPermission('scenario dispatch')) return;
-   clearAll();setTimeout(()=>SC[sc]?.forEach(s=>addInc(...s)),50);
+   clearAll();setTimeout(()=>{SC[sc]?.forEach(s=>addInc(...s));setActiveScenarioUI(sc);},50);
+   return;
   }
+  setActiveScenarioUI(sc);
  };
 });
 
 // ── Backend-powered Compare Both modal ───────────────────────────────────
 async function runBenchmarkComparisonBackend(){
- if(!backendOnline){
-  runBenchmarkComparison();  // fallback to local
+ if(!backendOnline || !lastBackendResult?.scenario?.key){
+  runBenchmarkComparison();  // use local solver comparison for local/custom incidents or when offline
   return;
  }
 
- // Determine which scenario was last dispatched
- const activeScenarios = ['ALPHA','BETA','GAMMA','STRESS'];
- let currentScenario = 'alpha';
- // Try to detect from feed (look for active incs)
- if(incs.length>0 && incs[0].loc){
-  // Use last backend result if available
-  if(lastBackendResult?.scenario?.key){
-   currentScenario = lastBackendResult.scenario.key.toLowerCase();
-  }
- }
+ const currentScenario = lastBackendResult.scenario.key.toLowerCase();
 
  feed(`<span style="color:#38bdf8">⬡ Benchmarking backend Greedy vs QUBO…</span>`);
 
@@ -3239,13 +4227,14 @@ async function runBenchmarkComparisonBackend(){
   const gMeta = gPlan.solver_metadata||{};
   const qMeta = qPlan.solver_metadata||{};
 
-  // Populate backend comparison table
+  // Populate backend comparison table (honest equality when metrics match)
   const win = (qVal, gVal, lowerBetter=true)=>{
    if(qVal==null||gVal==null) return '<span style="color:#94a3b8">N/A</span>';
-   const better = lowerBetter ? qVal <= gVal : qVal >= gVal;
-   if(better) return `<span class="cmp-win">✓ QUBO Better</span>`;
+   if(Math.abs(qVal-gVal)<1e-6) return '<span style="color:#cbd5e1">Identical</span>';
+   const better = lowerBetter ? qVal < gVal : qVal > gVal;
    const pct = gVal!==0 ? Math.abs((qVal-gVal)/gVal*100).toFixed(1) : '–';
-   return `<span style="color:#cbd5e1">Greedy +${pct}%</span>`;
+   if(better) return `<span class="cmp-win">✓ QUBO +${pct}%</span>`;
+   return `<span style="color:#fdba74">Greedy +${pct}%</span>`;
   };
 
   const rows = [
@@ -3301,21 +4290,43 @@ async function runBenchmarkComparisonBackend(){
    </tr>
   `).join('');
 
+  const gAllocs = gPlan.allocations||{};
+  const qAllocs = qPlan.allocations||{};
+  const ems = data.emergencies||[];
+  const allMatch = ems.every(em=>{
+   const ga=gAllocs[em.id]||{}, qa=qAllocs[em.id]||{};
+   return ga.ambulances_assigned===qa.ambulances_assigned
+    && ga.rescue_teams_assigned===qa.rescue_teams_assigned
+    && ga.medical_supplies_assigned===qa.medical_supplies_assigned
+    && ga.medical_personnel_assigned===qa.medical_personnel_assigned;
+  });
+  const perEmHtml = ems.map(em=>{
+   const ga=gAllocs[em.id]||{}, qa=qAllocs[em.id]||{};
+   const exp=(qPlan.explanations&&qPlan.explanations[em.id])||(gPlan.explanations&&gPlan.explanations[em.id])||'';
+   return `<div class="cmp-alloc-row"><div style="display:flex;justify-content:space-between;font-weight:700;color:#fff;"><span>[${em.id}] ${em.location_name} (${em.type_label})</span><span style="color:#94a3b8;">Sev ${em.severity}/10 · Req: ${em.ambulances_required}A ${em.rescue_teams_required}R ${em.medical_supplies_required}S ${em.medical_personnel_required}P</span></div><div class="cmp-alloc-cols"><div class="cmp-alloc-box"><b style="color:#cbd5e1;">Greedy:</b> ${ga.ambulances_assigned??0}A · ${ga.rescue_teams_assigned??0}R · ${ga.medical_supplies_assigned??0}S · ${ga.medical_personnel_assigned??0}P (${ga.estimated_arrival_minutes??'-'}m)</div><div class="cmp-alloc-box"><b style="color:#38bdf8;">QUBO:</b> ${qa.ambulances_assigned??0}A · ${qa.rescue_teams_assigned??0}R · ${qa.medical_supplies_assigned??0}S · ${qa.medical_personnel_assigned??0}P (${qa.estimated_arrival_minutes??'-'}m)</div></div>${exp?`<div style="font-size:10.5px;color:#94a3b8;margin-top:4px;">${exp}</div>`:''}</div>`;
+  }).join('');
+  const verdict = allMatch
+   ? `<div class="cmp-verdict equal"><b>Identical Allocations Produced:</b> Greedy and QUBO (Classical Simulated Annealing) produced identical resource allocations on scenario <b>${currentScenario.toUpperCase()}</b>.</div>`
+   : `<div class="cmp-verdict"><b>Allocation Differences Detected:</b> Greedy assigns strictly by priority rank, while QUBO balances unmet-demand penalties and travel times globally across all emergencies.</div>`;
+
   const aBox = document.getElementById('cmpAnalysisBox');
   aBox.innerHTML = `
+   ${verdict}
    <b>Python Backend QUBO Solver — Live Benchmark Results (Scenario: ${currentScenario.toUpperCase()})</b><br>
-   Data source: FastAPI /api/solve · neal SimulatedAnnealingSampler (${quboReads} reads)<br><br>
-   • <b>QUBO Formulation:</b> Binary variables x_{i,r,k} per (emergency, resource, discrete level). Hamiltonian minimizes travel-time delay + unmet-demand penalty + one-hot constraint violations.<br>
-   • <b>Capacity Penalty:</b> Pairwise quadratic terms discourage over-allocation. Decoder enforces hard capacity post-sampling.<br>
-   • <b>Explainability:</b> Each incident receives a data-driven rationale explaining why that allocation was chosen — see Plans tab (Streamlit dashboard).<br>
-   • <b>Reference:</b> campus.py Dijkstra travel times from main_gate depot used for all response-time metrics.
+   Data source: FastAPI <code>/api/solve</code> · Classical CPU <code>neal.SimulatedAnnealingSampler</code> (${quboReads} reads · ${qMeta.num_variables??'-'} BQM vars · ${qMeta.num_quadratic_terms??'-'} quadratic couplings)<br>
+   • <b>Feasibility:</b> ${qMeta.feasibility_status||'Verified'} · Formulation ${qMeta.qubo_formulation_time_ms??'-'}ms · SA Sampler ${qMeta.sampler_time_ms??'-'}ms · Decode ${qMeta.decode_time_ms??'-'}ms<br>
+   <div class="cmp-alloc-grid">${perEmHtml}</div>
   `;
 
+  lastBackendResult = data;
   document.getElementById('cmpSubtitle').textContent =
    `Python Backend: ${data.scenario?.description||currentScenario.toUpperCase()} · ${data.emergencies?.length||0} active incidents`;
 
-  document.getElementById('compareModal').style.display='flex';
+  const cmpEl=document.getElementById('compareModal');
+  cmpEl.style.display='flex';
+  cmpEl.classList.add('show');
   updateKpisFromBackend(data,'both');
+  renderOptBreakdown();
   feed(`<span style="color:#34d399">✓ Backend benchmark complete</span>`);
  }catch(e){
   console.warn('Backend benchmark failed, falling back to local:', e);
@@ -3329,18 +4340,20 @@ document.querySelectorAll('#mode button[data-m="compare"]').forEach(btn=>{
  btn.onclick = ()=> runBenchmarkComparisonBackend();
 });
 
-// ── Backend backend status pill in header ────────────────────────────────
+// ── Backend status pill in header (flex flow, non-overlapping) ───────────
 (function injectBackendStatusPill(){
  const header = document.querySelector('header');
  if(!header) return;
  const pill = document.createElement('div');
  pill.id = 'backendStatusPill';
- pill.style.cssText = `position:absolute;top:8px;right:220px;padding:3px 10px;border-radius:999px;
-  font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
-  background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.35);
-  cursor:default;z-index:100;`;
+ pill.className = 'backend-status-pill';
  pill.textContent = '⭕ Backend Offline';
- header.appendChild(pill);
+ const livePill = header.querySelector('.live-pill');
+ if(livePill && livePill.nextSibling){
+  header.insertBefore(pill, livePill.nextSibling);
+ }else{
+  header.appendChild(pill);
+ }
 })();
 
 // ── Backend explainability panel ─────────────────────────────────────────
@@ -3363,12 +4376,15 @@ async function showExplainabilityPanel(scenarioKey){
    Solver: ${plan.solver_name} · Scenario: ${lastBackendResult.scenario?.key||''}`;
  document.getElementById('cmpSubtitle').textContent = 'Data-driven allocation rationale per incident';
  modal.style.display='flex';
+ modal.classList.add('show');
 }
 
 // Expose globally so it can be called from buttons
 window.showExplainabilityPanel = showExplainabilityPanel;
 
 // ── Init ─────────────────────────────────────────────────────────────────
+setActiveScenarioUI(null);
+updateDashboardPanels();
 checkBackendHealth();
 
 </script></body></html>
