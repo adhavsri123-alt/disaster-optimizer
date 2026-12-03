@@ -2260,16 +2260,16 @@ function buildElectronicsBlock(){
  // Prominent Blue ELECTRONICS BLOCK Signboard above 4th floor of atrium
  add(new THREE.PlaneGeometry(8.5,2.1),mSign,0,CH-1.2,BD/2+CD/2+1.02);
 
- // Elevated Pedestrian Entry Bridge / Ramp (leads up to 1st floor level)
- const RW=4.2,RH=2.8,RL=9;
- const rampMesh=add(bx(RW,.35,RL),mWall,0,RH/2+.4,BD/2+CD/2+RL/2+.6);
- rampMesh.rotation.x=-.24;
- add(bx(.5,RH,.5),mSteel,-RW/2+.3,RH/2+.4,BD/2+CD/2+3.2);
- add(bx(.5,RH,.5),mSteel,RW/2-.3,RH/2+.4,BD/2+CD/2+3.2);
- const railL=add(bx(.1,.7,RL),mRailing,-RW/2+.1,RH/2+.9,BD/2+CD/2+RL/2+.6);
- railL.rotation.x=-.24;
- const railR=add(bx(.1,.7,RL),mRailing,RW/2-.1,RH/2+.9,BD/2+CD/2+RL/2+.6);
- railR.rotation.x=-.24;
+ // Elevated Pedestrian Entry Bridge / Ramp (leads up from ground plinth to 1st floor door)
+ const RW=4.2,RH=2.8,RL=9,rampAng=0.27;
+ const rampMesh=add(bx(RW,.35,RL),mWall,0,1.65,BD/2+CD/2+RL/2+.6);
+ rampMesh.rotation.x=rampAng;
+ add(bx(.45,1.8,.45),mSteel,-RW/2+.3,1.1,BD/2+CD/2+3.2);
+ add(bx(.45,1.8,.45),mSteel,RW/2-.3,1.1,BD/2+CD/2+3.2);
+ const railL=add(bx(.1,.7,RL),mRailing,-RW/2+.1,2.15,BD/2+CD/2+RL/2+.6);
+ railL.rotation.x=rampAng;
+ const railR=add(bx(.1,.7,RL),mRailing,RW/2-.1,2.15,BD/2+CD/2+RL/2+.6);
+ railR.rotation.x=rampAng;
 
  // Cantilevered Dark Wood Entrance Canopy Portal
  add(bx(5.2,.35,3.2),mWoodCanopy,0,RH+1.8,BD/2+CD/2+2.2);
