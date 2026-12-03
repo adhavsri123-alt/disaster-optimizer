@@ -1,94 +1,96 @@
 # QDO System — Step-by-Step Live Demonstration Guide
 
-This guide provides the exact demonstration flow for the **Quantum Disaster Resource Optimizer (QDO)**, highlighting:
-1. **Targeted Incident Addition**: Only the exact buildings you add an incident to are affected (no automatic scenario override).
-2. **Live Visual Paths**: Dynamic glowing 3D energy conduit arcs + ground laser lines physically connect **Amenity Center** to each affected building in real time.
-3. **Dedicated Simulation Execution**: Clicking **"Run Simulation"** operates the solver specifically for those active buildings and dispatches fleet vehicles to resolve them.
+This guide provides an exact walkthrough to demonstrate that the **Quantum Disaster Resource Optimizer (QDO)** frontend and backend integration are working correctly.
 
 ---
 
 ## 🚀 Quick Prerequisites Check
-1. **Python FastAPI Backend**: Running on port 8000:
+1. **Python FastAPI Backend**: Ensure running on port 8000:
    ```bash
    python -m uvicorn server:app --reload --port 8000
    ```
-2. **Web Frontend**: Running on port 3000 (open [http://localhost:3000/#](http://localhost:3000/#) or `index.html` in browser).
+2. **Web Frontend**: Running on port 3000 (or open `QDO - Campus Emergency Dispatch.html` / `index.html` in browser).
 
 ---
 
-## 📋 Recommended Live Demonstration Walkthrough
+## 📋 Step-by-Step Demonstration Walkthrough
 
-### Step 1: Initial Clean State (All Buildings Normal / No Threat)
+### Step 1: Initial State Verification (All Buildings Normal / No Threat)
 - **What to observe:**
-  - On page load, all campus buildings are **100% SECURE**.
-  - All location pins across campus are **Green (Level 0 · Normal)**.
+  - On page load, the 3D campus loads with **no active incidents**.
+  - All location pins across campus are **Green (Normal)**.
   - Active Incidents KPI reads `0`.
-  - Fleet readiness reads `100% Ready` (all vehicles stationed at the depot).
-  - No active energy paths exist on the map.
+  - Fleet readiness reads `100% Ready` (all 3 ambulances & 2 rescue teams stationed idle at depot).
+  - Activity feed displays: `✓ System initialized: All campus sectors normal. Select a scenario or inject incident to dispatch.`
 - **Action to show:**
-  - Hover over **Block 17** or **Heritage Block**:
+  - Hover over any building (e.g., **Block 17**, **Auditorium**, or **Heritage Block**).
+  - **Result:** The glassmorphic card displays:
     - Status: `SECURE` (Green badge)
-    - Danger Meter: Safe green (0 / 5)
+    - Threat Level: `Level 0 · Normal`
+    - Danger Meter: Safe green level
     - Active Incidents: `None`
 
 ---
 
-### Step 2: Add Incident to 1st Building (Witness Live Path from Amenity Center)
+### Step 2: Role Authentication & Viewer Presence
 - **Action:**
-  - Under **"Report incident"**:
-    - Select **Location**: `Block 17`
-    - **Type**: `Fire`, **Severity**: `4`, **People Affected**: `40`
-    - Click **"Add incident"**
-- **What happens immediately in the 3D Model:**
-  - **Only Block 17** is affected.
-  - An emergency ring appears at the base of Block 17.
-  - The pin on Block 17 turns **Red (Critical/High Hazard)** with a pulsing beacon.
-  - **A live, glowing 3D cyan energy conduit arc + ground laser line instantly illuminates, connecting Amenity Center directly to Block 17!**
-  - Energy packets visibly stream along the conduit from Amenity Center toward Block 17.
-  - Fleet vehicles remain stationed at the depot waiting for your simulation command.
+  - Click **Role** or **Switch Mode** in the top navigation bar.
+  - Choose **Viewer Mode**:
+    - Notice only the 3D model canvas is interactive (admin incident injection controls are hidden).
+    - Top bar displays: `👁️ Viewer viewing` badge.
+  - Switch to **Admin Mode**:
+    - Click Admin and enter credentials to authenticate.
+    - Top bar immediately displays `🛡️ Admin Active` alongside any connected viewer badges.
+    - Incident injection, scenario selectors, and solver algorithm controls unlock.
 
 ---
 
-### Step 3: Add Incident to 2nd Building (Second Live Path Appears)
+### Step 3: Triggering a Predefined Incident Scenario
 - **Action:**
-  - Under **"Report incident"**:
-    - Select **Location**: `Heritage Block`
-    - **Type**: `Accident`, **Severity**: `2`, **People Affected**: `6`
-    - Click **"Add incident"**
-- **What happens immediately:**
-  - **Only Heritage Block** is affected (along with Block 17).
-  - The pin on Heritage Block shifts to **Yellow (Elevated)**.
-  - **A second distinct live conduit path instantly branches out from Amenity Center to Heritage Block!**
-  - Now, two separate glowing routes radiate from Amenity Center to both incident sites.
+  - In the Scenario panel, click **ALPHA** (or **BETA**, **GAMMA**, **STRESS**).
+- **What to observe:**
+  - Dynamic emergency rings immediately appear on the campus buildings.
+  - Relevant building pins shift from **Green** to **Yellow (Elevated)** or **Red (Critical)**.
+  - Hover over an affected building (e.g., Block 17 or Auditorium) to show:
+    - Incident type (Fire / Medical / Flood / Accident).
+    - Severity score (e.g., `Level 4` or `Level 5`).
+    - People affected and requested dispatch demand.
 
 ---
 
-### Step 4: Add Incident to 3rd Building (Optional)
+### Step 4: Dispatch Execution via Quantum QUBO
 - **Action:**
-  - Select **Location**: `Sagar Hospital` (or `Auditorium`)
-  - **Type**: `Medical`, **Severity**: `5`, **People**: `50` ➔ Click **"Add incident"**
-- **What happens:**
-  - A third glowing route branches from Amenity Center directly to Sagar Hospital.
-  - Active Incidents count reads `3`.
+  - Select **Quantum QUBO** solver mode.
+  - Watch the dispatch execution:
+    - 3D emergency fleet vehicles automatically depart the depot.
+    - Blue pulsed Dijkstra navigation routes light up the campus pathways.
+    - Vehicles navigate along road networks, reach the target buildings, and resolve the incidents.
+    - KPI panel dynamically updates:
+      - **Average Response Time**
+      - **Critical Sector Coverage (100%)**
+      - **Resource Utilization** (Ambulance & Fire/Rescue capacity)
 
 ---
 
-### Step 5: Update Fleet Capacity & Choose Solver
+### Step 5: Side-by-Side Algorithm Benchmark (QUBO vs. Greedy)
 - **Action:**
-  - Under **"Fleet inventory & capacity"**, set Ambulances to `4` and click **"Update Fleet Capacity"**.
-  - Under **"Optimizer & Solver"**, choose **QUBO Solver** (or **Greedy**).
-  - The button reads: **`▶️ Run Simulation (QUBO Solver)`**.
+  - Click the **"Compare Both"** button in the algorithm toggle bar.
+- **What to observe in the Modal:**
+  - A comprehensive comparison table displays side-by-side:
+    - **Neal Simulated Annealing QUBO** vs **Greedy Baseline**.
+    - Energy score, variable count ($x_{i,r,k}$ BQM decision variables), quadratic couplings.
+    - Formulation time, Sampler execution time, and post-sampling feasibility verification.
+    - Average response time reduction and unmet-demand penalty comparisons.
+  - **Explainability (XAI) section**:
+    - Explains why the QUBO solver selected each allocation based on severity weighting, depot distance, and capacity bottlenecks.
 
 ---
 
-### Step 6: Click "Run Simulation" (Execution & Resolution)
+### Step 6: Dynamic Real-Time Incident Injection
 - **Action:**
-  - Click the **"Run Simulation"** button.
-- **What happens:**
-  - Fleet vehicles dispatch along the road network specifically to the affected buildings (Block 17, Heritage Block, Sagar Hospital).
-  - The live paths from Amenity Center to those buildings remain illuminated while emergency personnel work.
-  - As each building's incident is resolved:
-    - The building's emergency ring clears.
-    - Its pin turns back to **Green (SECURE)**.
-    - **Its live path from Amenity Center gracefully disappears!**
-  - Once all incidents are resolved, the campus returns to 100% normal and secure.
+  - Select a building from the dropdown (e.g., `Library Block`).
+  - Choose Type: `Fire`, Severity: `5`, People Affected: `80`.
+  - Click **Inject Emergency** (or click **Random Emergency**).
+- **What to observe:**
+  - Live incident instantly appears in the 3D scene.
+  - Solver re-evaluates the fleet allocation in real time and re-routes idle vehicles.

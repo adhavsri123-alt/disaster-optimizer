@@ -130,6 +130,8 @@ def login_user(phone_e164: str, full_name: Optional[str] = None, role: Optional[
     profile = get_responder_profile(phone_e164)
     admin_name = full_name or (profile.get("full_name") if profile else None) or "QDO Administrator"
     admin_role = role or (profile.get("role") if profile else None) or "System Administrator"
+    admin_username = (profile.get("username") if profile else None) or admin_name
+    admin_email = (profile.get("email") if profile else None) or ""
 
     now = time.time()
     st.session_state.authenticated = True
@@ -137,6 +139,8 @@ def login_user(phone_e164: str, full_name: Optional[str] = None, role: Optional[
     st.session_state.auth_user = {
         "phone": phone_e164,
         "full_name": admin_name,
+        "username": admin_username,
+        "email": admin_email,
         "role": admin_role,
         "session_id": str(uuid.uuid4()),
         "authenticated_at": now,

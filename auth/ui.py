@@ -344,7 +344,7 @@ def _render_otp_verification_view(client: TwilioVerifyClient) -> None:
         with st.spinner("Verifying admin credentials..."):
             approved, msg = client.check_verification_otp(pending_phone, otp_code)
             if approved:
-                login_user(pending_phone, full_name="QDO Administrator", role="System Administrator")
+                login_user(pending_phone)
                 st.success("Admin identity confirmed. Loading Disaster Command Center...")
                 time.sleep(0.5)
                 st.rerun()
@@ -362,8 +362,10 @@ def render_authenticated_navbar() -> None:
         return
 
     masked = mask_phone_number(user.get("phone", ""))
-    name = user.get("full_name", "QDO Administrator")
+    name = user.get("username") or user.get("full_name", "QDO Administrator")
+    email = user.get("email", "")
     role = user.get("role", "System Administrator")
+    email_part = f" &nbsp;|&nbsp; ✉️ <code>{email}</code>" if email else ""
 
     exp_secs = max(0, int(st.session_state.session_expires_at - time.time()))
     exp_mins = exp_secs // 60
@@ -376,7 +378,7 @@ def render_authenticated_navbar() -> None:
     with c2:
         st.markdown(
             f"<div style='text-align:right; font-size:0.85rem; color:#94A3B8;'>"
-            f"👤 <strong>{name}</strong> ({role}) &nbsp;|&nbsp; 📱 <code>{masked}</code> &nbsp;|&nbsp; ⏳ {exp_mins}m session"
+            f"👤 <strong>{name}</strong> ({role}){email_part} &nbsp;|&nbsp; 📱 <code>{masked}</code> &nbsp;|&nbsp; ⏳ {exp_mins}m session"
             f"</div>",
             unsafe_allow_html=True,
         )
