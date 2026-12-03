@@ -1063,25 +1063,36 @@ const SPEED=14; // scene units per sim second
 
 const stage=document.getElementById('stage');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x090d16);scene.fog=new THREE.Fog(0x090d16,140,380);
-const cam=new THREE.PerspectiveCamera(50,1,.1,2000);
+// near=1: the orbit never gets closer than rad 16 / 2.5 units above ground, and a 0.1 near plane
+// wasted ~90% of depth-buffer precision, making the millimetre-stacked ground layers z-fight when zoomed out.
+const cam=new THREE.PerspectiveCamera(50,1,1,2000);
 const rend=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});rend.setPixelRatio(Math.min(devicePixelRatio||1,1.5));rend.shadowMap.enabled=true;rend.shadowMap.type=THREE.PCFSoftShadowMap;rend.shadowMap.autoUpdate=false;if(THREE.ACESFilmicToneMapping!==undefined){rend.toneMapping=THREE.ACESFilmicToneMapping;rend.toneMappingExposure=1.08;}stage.appendChild(rend.domElement);
 let stageW=800,stageH=600,pinsDirty=true,statusCache={};
 scene.add(new THREE.HemisphereLight(0xbcd6ff,0x1a263b,0.85));
 scene.add(new THREE.AmbientLight(0x94a9c9,0.28));
-const sun=new THREE.DirectionalLight(0xfff7ed,1.16);sun.position.set(78,136,68);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-125;sun.shadow.camera.right=125;sun.shadow.camera.top=110;sun.shadow.camera.bottom=-110;sun.shadow.camera.near=20;sun.shadow.camera.far=310;sun.shadow.bias=-0.0006;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xfff7ed,1.16);sun.position.set(78,136,68);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=0.02;sun.shadow.camera.left=-125;sun.shadow.camera.right=125;sun.shadow.camera.top=110;sun.shadow.camera.bottom=-110;sun.shadow.camera.near=20;sun.shadow.camera.far=310;sun.shadow.bias=-0.0006;scene.add(sun);
 const rimLight=new THREE.DirectionalLight(0x38bdf8,0.28);rimLight.position.set(-85,62,-75);scene.add(rimLight);
 
+// Ground depth layering: the flat campus surfaces (terrain, precinct, curbs, aprons, roads, lawns,
+// walkways, markings) are stacked only a few millimetres apart, which the depth buffer cannot resolve
+// at overview distances. Each layer gets a polygonOffset tier in the SAME order as its height, so the
+// order holds at every zoom level (offset is in depth-buffer steps; real height still wins up close).
+// Upper tiers use depth steps only (no slope factor) so overlays resting on the ground (route ribbons,
+// incident frames, depot pads, vehicles) keep their normal depth relationship with roads and walkways.
+const groundTier=(mat,tier)=>{mat.polygonOffset=true;mat.polygonOffsetFactor=tier<0?1:0;mat.polygonOffsetUnits=-2*tier;return mat;};
 // Outer terrain + coherent DSCE-inspired architectural campus precinct
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(320,320),new THREE.MeshStandardMaterial({color:0x0a101b,roughness:0.96,metalness:0.04}));ground.rotation.x=-Math.PI/2;ground.position.set(0,-0.03,0);ground.receiveShadow=true;scene.add(ground);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(320,320),groundTier(new THREE.MeshStandardMaterial({color:0x0a101b,roughness:0.96,metalness:0.04}),-3));ground.rotation.x=-Math.PI/2;ground.position.set(0,-0.03,0);ground.receiveShadow=true;scene.add(ground);
 const campusPrecinctTex=(()=>{const c=document.createElement('canvas');c.width=256;c.height=256;const g=c.getContext('2d');
  g.fillStyle='#161f30';g.fillRect(0,0,256,256);
  g.strokeStyle='rgba(148,163,184,0.08)';g.lineWidth=1;
  for(let i=0;i<=256;i+=32){g.beginPath();g.moveTo(i,0);g.lineTo(i,256);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(256,i);g.stroke();}
  for(let i=0;i<1200;i++){const v=22+Math.floor(Math.random()*14);g.fillStyle=`rgba(${v},${v+8},${v+22},0.35)`;g.fillRect(Math.random()*256,Math.random()*256,2,2);}
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(22,18);return t;})();
-const campusPrecinct=new THREE.Mesh(new THREE.BoxGeometry(218,0.04,180),new THREE.MeshStandardMaterial({map:campusPrecinctTex,roughness:0.9,metalness:0.06}));
+const campusPrecinct=new THREE.Mesh(new THREE.BoxGeometry(218,0.04,180),groundTier(new THREE.MeshStandardMaterial({map:campusPrecinctTex,roughness:0.9,metalness:0.06}),-1));
 campusPrecinct.position.set(8,-0.015,6);campusPrecinct.receiveShadow=true;scene.add(campusPrecinct);
-const precinctBorder=new THREE.Mesh(new THREE.BoxGeometry(220,0.025,182),new THREE.MeshStandardMaterial({color:0x273549,roughness:0.85}));
+// Border slab is almost the same size as the precinct and only 0.0175 below its top: it was the
+// large patch bleeding through the campus floor. Its tier keeps it strictly underneath.
+const precinctBorder=new THREE.Mesh(new THREE.BoxGeometry(220,0.025,182),groundTier(new THREE.MeshStandardMaterial({color:0x273549,roughness:0.85}),-2));
 precinctBorder.position.set(8,-0.025,6);precinctBorder.receiveShadow=true;scene.add(precinctBorder);
 const grid=new THREE.GridHelper(260,26,0x1e2d4a,0x131d31);grid.material.transparent=true;grid.material.opacity=0.08;grid.position.y=0.006;scene.add(grid);
 
@@ -1107,11 +1118,24 @@ const walkwayTex=(()=>{const c=document.createElement('canvas');c.width=128;c.he
 const laneDashTex=(()=>{const c=document.createElement('canvas');c.width=128;c.height=16;const g=c.getContext('2d');
  g.clearRect(0,0,128,16);g.fillStyle='rgba(148,163,184,0.48)';g.fillRect(14,6,40,4);g.fillRect(78,6,40,4);
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;})();
+// Asphalt: aggregate speckle, faint tyre-wear tracks; the road variant adds solid white edge lines (v runs across the lane)
+const makeAsphaltTex=(edgeLines)=>{const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');
+ g.fillStyle='#161e2d';g.fillRect(0,0,256,128);
+ let s=12345;const r=()=>{s=(s*16807)%2147483647;return s/2147483647;};
+ for(let i=0;i<5200;i++){const v=r();g.fillStyle=v<0.5?`rgba(8,12,20,${0.25+r()*0.3})`:`rgba(120,132,150,${0.06+r()*0.1})`;g.fillRect(r()*256,r()*128,1+r()*1.6,1+r()*1.6);}
+ if(edgeLines){[[30,20],[78,20]].forEach(([y,h])=>{g.fillStyle='rgba(5,9,16,0.18)';g.fillRect(0,y,256,h);});
+  g.fillStyle='rgba(214,222,232,0.62)';g.fillRect(0,7,256,4);g.fillRect(0,117,256,4);}
+ const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.wrapT=edgeLines?THREE.ClampToEdgeWrapping:THREE.RepeatWrapping;
+ t.anisotropy=Math.min(8,rend.capabilities.getMaxAnisotropy());return t;};
+const asphaltRoadTex=makeAsphaltTex(true),asphaltPadTex=makeAsphaltTex(false);asphaltPadTex.repeat.set(0.7,0.7);
 
 // tactical asphalt road with curbs, markings, and pulsing electric-blue veins
-const roadMat=new THREE.MeshStandardMaterial({color:0x131b2b,roughness:0.88,metalness:0.08});
-const curbMat=new THREE.MeshStandardMaterial({color:0x2b3950,roughness:0.8});
-const laneMarkMat=new THREE.MeshBasicMaterial({map:laneDashTex,transparent:true,depthWrite:false,opacity:0.78});
+// Ground tiers (height → tier): curb .015→1 · walkway border .019→2 · apron border .0215→3 · apron slab .024→4
+// road/junction pad/quad trim .028→5 · lawn .030→6 · walkway .032→7 · lane & crosswalk marks→8 · vein glow & raised pavers→9
+const roadMat=groundTier(new THREE.MeshStandardMaterial({map:asphaltRoadTex,roughness:0.86,metalness:0.06}),5);
+const padMat=groundTier(new THREE.MeshStandardMaterial({map:asphaltPadTex,roughness:0.86,metalness:0.06}),5.5); // junction pads (.029) cover crossing roads: no edge lines across the crossing
+const curbMat=groundTier(new THREE.MeshStandardMaterial({color:0x4a5466,roughness:0.82}),1);                       // precast concrete kerb
+const laneMarkMat=groundTier(new THREE.MeshBasicMaterial({map:laneDashTex,transparent:true,depthWrite:false,opacity:0.78}),8);
 // Blue pulsing vein shader material (organic energy wave)
 const roadVeinMat=new THREE.ShaderMaterial({
  uniforms:{time:{value:0}},
@@ -1139,6 +1163,7 @@ const roadVeinMat=new THREE.ShaderMaterial({
  }`,
  transparent:true,depthWrite:false,blending:THREE.AdditiveBlending
 });
+groundTier(roadVeinMat,9);
 const roadVeinMeshes=[];
 const layerState={pins:true,routes:true,veins:true,blocked:true,env:true};
 // Road width helper with curb shoulders, lane dashes, and glowing vein overlay
@@ -1147,7 +1172,10 @@ const road=(x1,y1,x2,y2,w=2.4)=>{
  const rotZ=-Math.atan2(b[1]-a[1],b[0]-a[0]),midX=(a[0]+b[0])/2,midZ=(a[1]+b[1])/2;
  const curb=new THREE.Mesh(new THREE.PlaneGeometry(l+0.8,w+0.85),curbMat);
  curb.rotation.x=-Math.PI/2;curb.rotation.z=rotZ;curb.position.set(midX,0.015,midZ);curb.receiveShadow=true;scene.add(curb);
- const m=new THREE.Mesh(new THREE.PlaneGeometry(l,w),roadMat);
+ const rg=new THREE.PlaneGeometry(l,w),ruv=rg.attributes.uv;
+ for(let i=0;i<ruv.count;i++)ruv.setX(i,ruv.getX(i)*(l/7));   // asphalt tiles every 7 units along the road
+ ruv.needsUpdate=true;
+ const m=new THREE.Mesh(rg,roadMat);
  m.rotation.x=-Math.PI/2;m.rotation.z=rotZ;m.position.set(midX,0.028,midZ);m.receiveShadow=true;scene.add(m);
  const lg=new THREE.PlaneGeometry(l,0.32);
  const luv=lg.attributes.uv;
@@ -1164,9 +1192,15 @@ const road=(x1,y1,x2,y2,w=2.4)=>{
 };
 
 // Pedestrian walkway helper (visual DSCE-inspired campus circulation ONLY — NOT vehicle-accessible)
-const walkMat=new THREE.MeshStandardMaterial({map:walkwayTex,roughness:0.84,metalness:0.04});
-const walkBorderMat=new THREE.MeshStandardMaterial({color:0x334155,roughness:0.88});
-const plazaMat=new THREE.MeshStandardMaterial({map:plazaTex,roughness:0.88,metalness:0.06});
+const walkMat=groundTier(new THREE.MeshStandardMaterial({map:walkwayTex,roughness:0.84,metalness:0.04}),7);
+const walkBorderMat=groundTier(new THREE.MeshStandardMaterial({color:0x334155,roughness:0.88}),2);
+const plazaMat=groundTier(new THREE.MeshStandardMaterial({map:plazaTex,roughness:0.88,metalness:0.06}),4);
+// Same look as the shared materials, but at the height tier where these pieces actually sit
+const apronBorderMat=groundTier(walkBorderMat.clone(),3);
+const quadTrimMat=groundTier(walkBorderMat.clone(),5);
+const raisedStoneMat=groundTier(walkBorderMat.clone(),9);   // tree grates resting on lawns/paving
+const raisedPlazaMat=groundTier(plazaMat.clone(),9);        // fountain forecourt over the walkway
+const raisedWalkMat=groundTier(walkMat.clone(),9);          // quad plaza discs over lawn & paths
 const walkway=(x1,z1,x2,z2,w=1.25)=>{
  const l=Math.hypot(x2-x1,z2-z1);if(l<0.1)return;
  const rotZ=-Math.atan2(z2-z1,x2-x1),mx=(x1+x2)/2,mz=(z1+z2)/2;
@@ -1181,20 +1215,21 @@ const walkway=(x1,z1,x2,z2,w=1.25)=>{
 };
 
 // Paved architectural building aprons & structured campus quadrangles (no random garden patches)
-const turfMat=new THREE.MeshStandardMaterial({map:turfTex,roughness:0.92});
+const turfMat=groundTier(new THREE.MeshStandardMaterial({map:turfTex,roughness:0.92}),6);
 const addBuildingApron=(cx,cz,w,d)=>{
- const border=new THREE.Mesh(new THREE.BoxGeometry(w+0.9,0.035,d+0.9),walkBorderMat);
+ const border=new THREE.Mesh(new THREE.BoxGeometry(w+0.9,0.035,d+0.9),apronBorderMat);
  border.position.set(cx,0.004,cz);border.receiveShadow=true;scene.add(border);
  const slab=new THREE.Mesh(new THREE.PlaneGeometry(w,d),plazaMat);
  slab.rotation.x=-Math.PI/2;slab.position.set(cx,0.024,cz);slab.receiveShadow=true;scene.add(slab);
 };
 const addAcademicQuad=(cx,cz,w,d)=>{
- const trim=new THREE.Mesh(new THREE.BoxGeometry(w+0.8,0.04,d+0.8),walkBorderMat);
+ const trim=new THREE.Mesh(new THREE.BoxGeometry(w+0.8,0.04,d+0.8),quadTrimMat);
  trim.position.set(cx,0.008,cz);trim.receiveShadow=true;scene.add(trim);
+ // Lawn sits just above its stone trim and just below the courtyard paths (.032) that cross it
  const lawn=new THREE.Mesh(new THREE.PlaneGeometry(w,d),turfMat);
- lawn.rotation.x=-Math.PI/2;lawn.position.set(cx,0.034,cz);lawn.receiveShadow=true;scene.add(lawn);
+ lawn.rotation.x=-Math.PI/2;lawn.position.set(cx,0.030,cz);lawn.receiveShadow=true;scene.add(lawn);
 };
-const cwStripeMat=new THREE.MeshBasicMaterial({color:0x94a3b8,transparent:true,opacity:0.58,depthWrite:false});
+const cwStripeMat=groundTier(new THREE.MeshBasicMaterial({color:0x94a3b8,transparent:true,opacity:0.58,depthWrite:false}),8);
 const cwGeoH=new THREE.PlaneGeometry(0.24,1.7),cwGeoV=new THREE.PlaneGeometry(1.7,0.24);
 const addCrosswalk=(cx,cz,horiz=true)=>{
  const geo=horiz?cwGeoH:cwGeoV;
@@ -1206,22 +1241,40 @@ const addCrosswalk=(cx,cz,horiz=true)=>{
 const envPropsGroup=new THREE.Group();
 scene.add(envPropsGroup);
 const trunkMat=new THREE.MeshStandardMaterial({color:0x5c3d28,roughness:0.92});
-const canopyMat1=new THREE.MeshStandardMaterial({color:0x166534,roughness:0.82});
-const canopyMat2=new THREE.MeshStandardMaterial({color:0x15803d,roughness:0.78});
 const treeGrateGeo=new THREE.RingGeometry(0.32,0.58,12);
 const treeTrunkGeo=new THREE.CylinderGeometry(0.14,0.22,1.7,7);
 const treeCanopy1Geo=new THREE.DodecahedronGeometry(1.05,1);
 const treeCanopy2Geo=new THREE.DodecahedronGeometry(0.72,1);
+// Faceted canopies in a range of natural greens so the avenue/quad trees don't read as identical clones
+const canopyMats=[0x166534,0x15803d,0x1f7a3a,0x2f6f2a,0x3c7a2e,0x14532d].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:0.86,flatShading:true}));
+const treeCanopy3Geo=new THREE.DodecahedronGeometry(0.8,1);
+let treeSeed=97;const treeRnd=()=>{treeSeed=(treeSeed*16807)%2147483647;return treeSeed/2147483647;};
 const addTree=(x,z,sc=1)=>{
  const tg=new THREE.Group();
- const gr=new THREE.Mesh(treeGrateGeo,walkBorderMat);gr.rotation.x=-Math.PI/2;gr.position.y=0.04;gr.scale.setScalar(sc);tg.add(gr);
+ const gr=new THREE.Mesh(treeGrateGeo,raisedStoneMat);gr.rotation.x=-Math.PI/2;gr.position.y=0.04;gr.scale.setScalar(sc);tg.add(gr);
  const tr=new THREE.Mesh(treeTrunkGeo,trunkMat);
  tr.scale.setScalar(sc);tr.position.y=0.85*sc;tr.castShadow=true;tr.receiveShadow=true;tg.add(tr);
- const c1=new THREE.Mesh(treeCanopy1Geo,canopyMat1);
- c1.scale.setScalar(sc);c1.position.set(0,2.2*sc,0);c1.castShadow=true;c1.receiveShadow=true;tg.add(c1);
- const c2=new THREE.Mesh(treeCanopy2Geo,canopyMat2);
- c2.scale.setScalar(sc);c2.position.set(0.3*sc,2.85*sc,-0.2*sc);c2.castShadow=true;tg.add(c2);
+ const pick=()=>canopyMats[Math.floor(treeRnd()*canopyMats.length)];
+ const cs=sc*(0.92+treeRnd()*0.18);
+ const c1=new THREE.Mesh(treeCanopy1Geo,pick());
+ c1.scale.setScalar(cs);c1.position.set(0,2.2*sc,0);c1.castShadow=true;c1.receiveShadow=true;tg.add(c1);
+ const c2=new THREE.Mesh(treeCanopy2Geo,pick());
+ c2.scale.setScalar(cs);c2.position.set(0.3*sc,2.85*sc,-0.2*sc);c2.castShadow=true;c2.receiveShadow=true;tg.add(c2);
+ const c3=new THREE.Mesh(treeCanopy3Geo,pick());
+ c3.scale.setScalar(cs);c3.position.set(-0.42*sc,2.55*sc,0.32*sc);c3.castShadow=true;c3.receiveShadow=true;tg.add(c3);
+ tg.rotation.y=treeRnd()*Math.PI*2;
  tg.position.set(x,0,z);envPropsGroup.add(tg);
+};
+// Clipped hedge borders framing a lawn, with gaps where the courtyard paths cross each side's midpoint
+const hedgeMat=new THREE.MeshStandardMaterial({color:0x1d5e32,roughness:0.92,flatShading:true});
+const addLawnHedges=(cx,cz,w,d,inset=0.55,gap=2.8,th=0.45,ht=0.5)=>{
+ const seg=(len,horiz,ox,oz)=>{const half=(len-gap)/2;[-1,1].forEach(s=>{
+  const h=new THREE.Mesh(new THREE.BoxGeometry(horiz?half:th,ht,horiz?th:half),hedgeMat);
+  h.position.set(cx+ox+(horiz?s*(gap/2+half/2):0),ht/2+0.03,cz+oz+(horiz?0:s*(gap/2+half/2)));
+  h.castShadow=true;h.receiveShadow=true;envPropsGroup.add(h);});};
+ const iw=w-2*inset,id=d-2*inset;
+ seg(iw,true,0,-(d/2-inset-th/2));seg(iw,true,0,(d/2-inset-th/2));
+ seg(id,false,-(w/2-inset-th/2),0);seg(id,false,(w/2-inset-th/2),0);
 };
 const lampPostMat=new THREE.MeshStandardMaterial({color:0x334155,metalness:0.7,roughness:0.35});
 const lampGlowMat=new THREE.MeshBasicMaterial({color:0xfde68a});
@@ -1256,7 +1309,7 @@ function buildNRIFountain(fx,fz){
  const stoneLight=new THREE.MeshStandardMaterial({color:0xcbd5e1,roughness:0.55,metalness:0.1});
  const waterMat=new THREE.MeshStandardMaterial({color:0x0ea5e9,emissive:0x0284c7,emissiveIntensity:0.48,roughness:0.1,metalness:0.65,transparent:true,opacity:0.88});
  // Circular forecourt paving & stepped plinth
- const forecourt=new THREE.Mesh(new THREE.CylinderGeometry(5.2,5.4,0.06,32),plazaMat);
+ const forecourt=new THREE.Mesh(new THREE.CylinderGeometry(5.2,5.4,0.06,32),raisedPlazaMat);
  forecourt.position.y=0.03;forecourt.receiveShadow=true;fg.add(forecourt);
  const step=new THREE.Mesh(new THREE.CylinderGeometry(3.8,4.1,0.22,32),stoneDark);
  step.position.y=0.14;step.receiveShadow=true;fg.add(step);
@@ -1348,10 +1401,15 @@ road(430, 1530, 770, 1530);
 
 // ── Road Intersection Junction Pads & Crosswalks ─────
 [[0,-28],[-45,-28],[45,-28],[0,-3],[-45,-3],[45,-3],[0,38],[-45,38],[45,38]].forEach(([jx,jz])=>{
- const pad=new THREE.Mesh(new THREE.PlaneGeometry(3.5,3.5),roadMat);
+ const pad=new THREE.Mesh(new THREE.PlaneGeometry(3.5,3.5),padMat);
  pad.rotation.x=-Math.PI/2;pad.position.set(jx,0.029,jz);pad.receiveShadow=true;scene.add(pad);
  addCrosswalk(jx-2.6,jz,true);addCrosswalk(jx+2.6,jz,true);
  addCrosswalk(jx,jz-2.6,false);addCrosswalk(jx,jz+2.6,false);
+});
+// Corner / T junctions where two road strips overlap without a crossing: plain asphalt patch over the overlap
+[[-72,-28],[-72,-3],[93,-28],[93,-3],[0,-63],[0,73]].forEach(([jx,jz])=>{
+ const pad=new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.6),padMat);
+ pad.rotation.x=-Math.PI/2;pad.position.set(jx,0.029,jz);pad.receiveShadow=true;scene.add(pad);
 });
 
 // ── Coherent DSCE-Inspired Campus Precinct, Building Aprons, NRI Fountain & Walkways (Visual Only) ──
@@ -1377,6 +1435,8 @@ buildNRIFountain(-9.8,81.2);
 // Two structured Central Academic Quadrangles between Amenity Center & Library Block
 addAcademicQuad(-23.5,19,18,19);
 addAcademicQuad(23.5,19,18,19);
+addLawnHedges(-23.5,19,18,19);
+addLawnHedges(23.5,19,18,19);
 
 // Approximate courtyard pedestrian walkways & continuous roadside sidewalks (separated from emergency vehicle roads)
 walkway(-38,19,-9,19,1.35);
@@ -1395,9 +1455,9 @@ walkway(-42,40.4,42,40.4,0.85);
 
  // Central Academic Quad plazas & perimeter courtyard benches
 [[-23.5,19],[23.5,19]].forEach(([px,pz])=>{
- const plaza=new THREE.Mesh(new THREE.CylinderGeometry(3.6,3.6,0.045,24),walkMat);
+ const plaza=new THREE.Mesh(new THREE.CylinderGeometry(3.6,3.6,0.045,24),raisedWalkMat);
  plaza.position.set(px,0.026,pz);plaza.receiveShadow=true;scene.add(plaza);
- const planter=new THREE.Mesh(new THREE.TorusGeometry(1.5,0.22,8,20),walkBorderMat);
+ const planter=new THREE.Mesh(new THREE.TorusGeometry(1.5,0.22,8,20),raisedStoneMat);
  planter.rotation.x=Math.PI/2;planter.position.set(px,0.12,pz);scene.add(planter);
  addTree(px,pz,1.25);
  addQuadBench(px-4.2,pz,Math.PI/2);
@@ -1525,8 +1585,10 @@ function buildGlassBlock(){
   const gl=new THREE.Mesh(new THREE.CylinderGeometry(R,R,fh-sl,40,1,true,a0,al),mGl);gl.position.y=y+sl+(fh-sl)/2;G.add(gl);
   const bd=new THREE.Mesh(new THREE.CylinderGeometry(R+.35,R+.35,sl,40,1,false,a0,al),mW);bd.position.y=y+sl/2;G.add(bd)}
  const rf=new THREE.Mesh(new THREE.CylinderGeometry(R+.6,R+.6,.7,40,1,false,a0,al),mW);rf.position.y=F*fh+.35;G.add(rf);
- [a0,a0+al].forEach(t=>{const w=new THREE.Mesh(new THREE.BoxGeometry(R*1.25,F*fh+.7,2),mG);w.position.set(Math.sin(t)*R*.75,(F*fh+.7)/2,Math.cos(t)*R*.75);w.rotation.y=-t;G.add(w)});
- const bk=new THREE.Mesh(new THREE.BoxGeometry(R*1.9,F*fh+.7,R*.7),mG);bk.position.set(0,(F*fh+.7)/2,-R*.55);G.add(bk);
+ // End walls & rear block stop just under the white roof slab (they used to share its top face and z-fight)
+ const wH=F*fh+.62;
+ [a0,a0+al].forEach(t=>{const w=new THREE.Mesh(new THREE.BoxGeometry(R*1.25,wH,2),mG);w.position.set(Math.sin(t)*R*.75,wH/2,Math.cos(t)*R*.75);w.rotation.y=-t;G.add(w)});
+ const bk=new THREE.Mesh(new THREE.BoxGeometry(R*1.9,wH,R*.7),mG);bk.position.set(0,wH/2,-R*.55);G.add(bk);
  const tH=F*fh+3,tW=7.5,tD=5,tt=glassTex(4,['#456b85','#1e3a4f']);tt.repeat.set(1,tH/2.4);
  const tw=new THREE.Mesh(new THREE.BoxGeometry(tW,tH,tD),new THREE.MeshStandardMaterial({map:tt,metalness:.6,roughness:.2}));tw.position.set(0,tH/2,R-1.2);G.add(tw);
  [-tW/2,tW/2].forEach(x=>{const c=new THREE.Mesh(new THREE.BoxGeometry(.6,tH,tD+.3),mW);c.position.set(x,tH/2,R-1.2);G.add(c)});
@@ -1543,8 +1605,13 @@ function buildMech(){
  const red=bm('#b8613f',4,3),tan=bm('#c9a874',3,3),cream=new THREE.MeshStandardMaterial({color:0xe3d3b0,roughness:.8}),dark=new THREE.MeshStandardMaterial({color:0x2a2420,roughness:.9});
  const add=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);G.add(m);return m};
  // left wing: recessed balcony bays between brick piers
- add(new THREE.BoxGeometry(14,H,.4),dark,-5,H/2,-2.3);
- for(let f=1;f<=3;f++)add(new THREE.BoxGeometry(14,.4,5),cream,-5,f*3.1,0);
+ // back wall: rear face just behind the piers/slabs and top just under the pier caps (both used to coincide and z-fight)
+ add(new THREE.BoxGeometry(14,H-.04,.4),dark,-5,(H-.04)/2,-2.33);
+ // rear elevation windows between the piers (this side now faces the main campus view)
+ const rearGlass=new THREE.MeshStandardMaterial({color:0x23404a,metalness:.5,roughness:.2});
+ for(let f=0;f<3;f++)for(let i=0;i<4;i++){const wx=-10+i*3.3+.0,wy=f*3.1+1.75;
+  add(new THREE.BoxGeometry(2.2,1.6,.08),cream,wx,wy,-2.57);add(new THREE.BoxGeometry(1.9,1.3,.06),rearGlass,wx,wy,-2.62);}
+ for(let f=1;f<=3;f++)add(new THREE.BoxGeometry(14,.4,5),cream,-5,f*3.1,.05);   // slab edge .05 proud of the piers (their front faces used to coincide and z-fight)
  for(let i=0;i<5;i++)add(new THREE.BoxGeometry(1.3,H,5),tan,-11.65+i*3.3,H/2,0);
  for(let f=0;f<3;f++)for(let i=0;i<4;i++){const x=-10+i*3.3+.0;add(new THREE.BoxGeometry(2.6,.7,.1),new THREE.MeshStandardMaterial({color:0x555b60,metalness:.5}),x+.2,f*3.1+3.1*0+.5+.4+0,2.3)}
  // right wing: solid red brick block with round windows
@@ -1553,13 +1620,18 @@ function buildMech(){
  add(new THREE.BoxGeometry(10.2,.35,7.2),cream,7,3.3,.5);
  [4.4,7.4].forEach(y=>{
   const ring=add(new THREE.TorusGeometry(1.45,.34,10,36),cream,8.2,y,4.05);
-  add(new THREE.CircleGeometry(1.25,32),new THREE.MeshStandardMaterial({color:0x14333a,metalness:.6,roughness:.2}),8.2,y,3.98)});
+  add(new THREE.CircleGeometry(1.25,32),new THREE.MeshStandardMaterial({color:0x14333a,metalness:.6,roughness:.2}),8.2,y,4.015)});   // glazing just proud of the brick face (was behind it)
  // sign
  const c=document.createElement('canvas');c.width=512;c.height=96;const g=c.getContext('2d');g.fillStyle='#f4f4f0';g.fillRect(0,0,512,96);g.fillStyle='#123';g.font='bold 30px sans-serif';g.textAlign='center';g.fillText('DEPARTMENT OF',256,38);g.fillText('MECHANICAL ENGINEERING',256,76);
  add(new THREE.PlaneGeometry(5.2,.98),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}),5.6,5.9,4.03);
  // ground-floor entrance
  add(new THREE.BoxGeometry(3.6,2.6,.2),dark,8.4,1.3,4.02);
  add(new THREE.BoxGeometry(3.8,.3,1.4),cream,8.4,2.9,4.6);
+ // Department of Mechanical aerial: both wings end in flat cream terraces behind a parapet. The balcony wing
+ // gets a roof slab over its piers (its bottom face meets the pier tops; it stops at the brick wing's cap).
+ add(new THREE.BoxGeometry(14.2,.2,5.3),cream,-5.3,H+.1,0);
+ archDeck(G,-5.3,0,14.2,5.3,H+.2);archParapet(G,-5.3,0,14.2,5.3,H+.2,{h:.6,sides:'fbl'});
+ archDeck(G,7,.5,10.4,7.4,H+.5);archParapet(G,7,.5,10.4,7.4,H+.5,{h:.6});
  return G}
 function buildHeritage(){
  const G=new THREE.Group();
@@ -1583,10 +1655,17 @@ function buildHeritage(){
  add(bx(8,14.6,8),cream,12,7.3,0);add(bx(8.2,3.2,8.2),blue,12,1.6,0);
  [5.4,8.6,11.8].forEach(y=>add(new THREE.PlaneGeometry(2.6,2.6),jali,13.2,y,4.02));
  add(bx(2.4,1.9,.12),dark,9.8,5.2,4.02);add(bx(2.4,1.9,.12),dark,9.8,8.4,4.02);
- add(bx(8.6,.5,8.6),roofB,12,14.85,0);
- const roof=add(new THREE.ConeGeometry(5.6,3,4),roofB,12,16.6,0);roof.rotation.y=Math.PI/4;
+ // Pyramid roof in ochre on a pale cornice: the one pyramid-roofed tower in the aerial references
+ add(bx(8.6,.5,8.6),ARCH.m.coping,12,14.85,0);
+ const roof=add(new THREE.ConeGeometry(5.6,3,4),ARCH.m.ochreRoof,12,16.6,0);roof.rotation.y=Math.PI/4;
  add(bx(9,.35,4),teal,12,3.6,5.8);add(bx(4,2.6,.12),dark,12,1.3,4.06);
  for(let k=0;k<4;k++)add(bx(8,.25*(4-k),.8),cr,12,.125*(4-k),4.6+k*.8);
+ // Same references: the lower wing beside the tower has a red clay-tile terrace (the pier pinnacles rise through
+ // it), the tall end block a flat cream terrace, and the tower's open faces a grid of windows.
+ archDeck(G,-2.5,0,21,7.4,13.225,ARCH.m.tileDeck,2,.05);
+ archDeck(G,-16.5,0,7,9,13.4);archParapet(G,-16.5,0,7,9,13.4,{h:.6});
+ archWindows(G,'r',16,[-2.4,0,2.4],[5.4,8.6,11.8],1.3,1.7);
+ archWindows(G,'b',-4,[9.6,12,14.4],[5.4,8.6,11.8],1.3,1.7);
  return G}
 function buildNRI(){
  const G=new THREE.Group(),bx=(w,h,d)=>new THREE.BoxGeometry(w,h,d),M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
@@ -1600,12 +1679,29 @@ function buildNRI(){
  for(let i=0;i<=10;i++)add(bx(.7,gh,.7),tan,-22+i*4.4,gh/2,D/2+.5);
  add(bx(W+.4,.35,1.4),band,0,gh,D/2+.4);
  // window grid
- const win=new THREE.InstancedMesh(new THREE.PlaneGeometry(1.15,1.35),new THREE.MeshStandardMaterial({color:0x2a4fd6,roughness:.3,metalness:.3}),F*18),m4=new THREE.Matrix4();let n=0;
- for(let f=0;f<F;f++)for(let i=0;i<18;i++){m4.setPosition(-19.55+i*2.3,gh+1.55+f*fh,D/2+.04);win.setMatrixAt(n++,m4)}
+ // window grid: front, rear (corridor side) and both end walls
+ // dark glazing in pale frames, as the long hostel slab reads in the aerial references (was saturated blue)
+ const win=new THREE.InstancedMesh(new THREE.PlaneGeometry(1.15,1.35),ARCH.m.glass,F*(18+18+3+3)),m4=new THREE.Matrix4();let n=0;
+ win.frustumCulled=false;   // instances span the whole slab; the unit bounds at its centre would pop it out at screen edges
+ for(let f=0;f<F;f++){const wy=gh+1.55+f*fh;
+  for(let i=0;i<18;i++){m4.makeRotationY(0).setPosition(-19.55+i*2.3,wy,D/2+.04);win.setMatrixAt(n++,m4);
+   m4.makeRotationY(Math.PI).setPosition(-19.55+i*2.3,wy,-D/2-.04);win.setMatrixAt(n++,m4);}
+  for(let i=0;i<3;i++){m4.makeRotationY(Math.PI/2).setPosition(W/2+.04,wy,-3.2+i*3.2);win.setMatrixAt(n++,m4);
+   m4.makeRotationY(-Math.PI/2).setPosition(-W/2-.04,wy,-3.2+i*3.2);win.setMatrixAt(n++,m4);}}
  G.add(win);
  // penthouse
  add(bx(10,3.2,7),wall,-8,H+1.6,0);add(bx(10.3,.3,7.3),band,-8,H+3.3,0);
- for(let i=0;i<4;i++)add(new THREE.PlaneGeometry(1.2,1.2),new THREE.MeshStandardMaterial({color:0x2a4fd6}),-11+i*2,H+1.7,3.52);
+ const phWin=new THREE.PlaneGeometry(1.2,1.2);
+ for(let i=0;i<4;i++)add(phWin,ARCH.m.glass,-11+i*2,H+1.7,3.52);
+ // Long red-roofed hostel slab in the references: red clay-tile terrace behind a white parapet, stair headrooms
+ // spaced along the roof, and deep vertical fins between the window bays on both long faces. The topmost floor
+ // band (top H+.125) is the roof surface. Fins start above the first floor, clear of the name plate and portico.
+ const rT=H+.125;
+ archDeck(G,0,0,W+.3,D+.3,rT,ARCH.m.tileDeck);archParapet(G,0,0,W+.3,D+.3,rT,{h:.9,t:.3});
+ archHeadroom(G,15,0,rT,3.2,3.6,2.9,'f');archHeadroom(G,-19.4,0,rT,3,3.6,2.9,'f');
+ const finY0=gh+fh,finH=H-finY0,fins=new THREE.InstancedMesh(ARCH.unitBox,ARCH.m.fin,38),fm=new THREE.Matrix4();let fi=0;
+ for(let i=0;i<19;i++)[1,-1].forEach(sd=>fins.setMatrixAt(fi++,fm.makeScale(.24,finH,.55).setPosition(-20.7+i*2.3,finY0+finH/2,sd*(D/2+.275))));
+ fins.frustumCulled=false;G.add(fins);
  // entrance portico and steps
  add(bx(7,.4,3.2),band,0,3.9,D/2+1.9);add(bx(3.4,2.8,.15),dark,0,1.4,D/2+.25);
  for(let k=0;k<3;k++)add(bx(7,.2*(3-k),.7),band,0,.1*(3-k),D/2+.9+k*.7);
@@ -1655,7 +1751,7 @@ function buildAuditorium(){
  const mSign=new THREE.MeshStandardMaterial({map:signTex,roughness:.4,metalness:.2});
  const mGlass=new THREE.MeshStandardMaterial({map:glassTex,color:0xa5f3fc,metalness:.4,roughness:.1,transparent:true,opacity:.6,side:THREE.DoubleSide});
  const mSoffit=new THREE.MeshStandardMaterial({map:soffitTex,roughness:.6});
- const mHall=new THREE.MeshStandardMaterial({color:0x222a2e,roughness:.75});
+ const mHall=new THREE.MeshStandardMaterial({color:0xcdc3ae,roughness:.85});   // pale stone render around the green roof (aerial)
  const mHallBand=new THREE.MeshStandardMaterial({color:0x334155,roughness:.7});
  const mSteel=new THREE.MeshStandardMaterial({color:0xe2e8f0,metalness:.8,roughness:.2});
  const mPillar=new THREE.MeshStandardMaterial({color:0xf1f5f9,roughness:.4});
@@ -1669,11 +1765,18 @@ function buildAuditorium(){
  add(bx(38,.5,26),mPlinth,0,.25,0);
  add(bx(36,.3,24),mPlinth,0,.55,0);
 
- // Main auditorium hall volume (rear)
+ // Main auditorium hall volume (rear). The clear-span hall in the aerial references has a sage-green roof whose
+ // back edge is one broad curve, so the hall plan is the old 28×14 box with its rear half rounded into a
+ // half-ellipse (same extents: x −12.5…15.5, z −10.5…3.5). Floor bands and the roof follow the same outline.
  const HW=28,HH=11,HD=14;
- add(bx(HW,HH,HD),mHall,1.5,HH/2+.7,-3.5);
+ const hallPlan=e=>{const s=new THREE.Shape(),x0=-12.5-e,x1=15.5+e,zf=3.5+e,zs=-3.5;   // shape y = −world z
+  s.moveTo(x0,-zf);s.lineTo(x1,-zf);s.lineTo(x1,-zs);s.absellipse((x0+x1)/2,-zs,(x1-x0)/2,7+e,0,Math.PI,false);s.lineTo(x0,-zf);return s;};
+ const hallPrism=(e,h,mat,y)=>{const m=new THREE.Mesh(new THREE.ExtrudeGeometry(hallPlan(e),{depth:h,bevelEnabled:false,curveSegments:28}),mat);
+  m.rotation.x=-Math.PI/2;m.position.y=y;m.castShadow=true;m.receiveShadow=true;G.add(m);return m;};
+ hallPrism(0,HH,mHall,.7);
  add(bx(18,3.5,10),mHallBand,1.5,HH+2.45,-4.5);
- for(let f=1;f<=3;f++)add(bx(HW+.3,.25,HD+.3),mHallBand,1.5,f*3+.7,-3.5);
+ for(let f=1;f<=3;f++)hallPrism(.15,.25,mHallBand,f*3+.7-.125);
+ hallPrism(.45,.35,ARCH.m.greenRoof,HH+.7);
 
  // Grand glass curtain wall (front and side lobby)
  const GW=24,GH=10;
@@ -1688,7 +1791,7 @@ function buildAuditorium(){
  // Mezzanine balcony inside foyer
  add(bx(GW-.5,.35,4.5),mHallBand,3.5,5.2,1.3);
  add(bx(GW-.5,.8,.1),mSteel,3.5,5.8,3.3);
- for(let d=0;d<3;d++)add(bx(3,4.2,.2),mDoor,-2+d*6,2.8,3.4);
+ for(let d=0;d<3;d++)add(bx(3,4.2,.2),mDoor,-2+d*6,2.8,3.43);   // door leaves stand proud of the hall wall
 
  // Projecting roof canopy with downlights soffit
  const CW=28,CD=11,CH=.6,canopyY=GH+.7+CH/2;
@@ -1772,9 +1875,9 @@ function buildAuto(){
  const atriumTex=new THREE.CanvasTexture(ac);atriumTex.wrapS=atriumTex.wrapT=THREE.RepeatWrapping;atriumTex.repeat.set(3,3);
 
  // Materials
- const mTower=new THREE.MeshStandardMaterial({color:0x333b42,roughness:.7});
- const mTowerBand=new THREE.MeshStandardMaterial({color:0xe2e8f0,roughness:.5});
- const mTowerWin=new THREE.MeshStandardMaterial({color:0x1e293b,metalness:.6,roughness:.3});
+ // Cream render with pale floor bands, as the Automobile Engineering Block reads in the aerial references
+ const mTower=new THREE.MeshStandardMaterial({color:0xc8b998,roughness:.85});
+ const mTowerBand=new THREE.MeshStandardMaterial({color:0xe6dfcd,roughness:.6});
  const mWhiteFrame=new THREE.MeshStandardMaterial({color:0xf1f5f9,roughness:.4});
  const mTiltedGlass=new THREE.MeshStandardMaterial({map:glassFacadeTex,metalness:.5,roughness:.2});
  const mAtriumGlass=new THREE.MeshStandardMaterial({map:atriumTex,color:0xbae6fd,transparent:true,opacity:.65,roughness:.1,side:THREE.DoubleSide});
@@ -1791,8 +1894,23 @@ function buildAuto(){
  const TW=12,TH=17,TD=14;
  add(bx(TW,TH,TD),mTower,6,TH/2+.4,-3);
  for(let f=1;f<=5;f++)add(bx(TW+.3,.35,TD+.3),mTowerBand,6,f*2.8+.4,-3);
- for(let f=1;f<=4;f++)add(bx(.2,1.4,2.2),mTowerWin,12.1,f*2.8+1.2,-3);
  add(bx(8,2.5,9),mTower,6,TH+1.65,-3);
+ // Dense grid of punched windows between the floor bands (replaces four token side windows)
+ const autoRows=[1.8,4.6,7.4,10.2,13.0,15.9];
+ archWindows(G,'r',12,[-8.7,-6.3,-3.9,-1.5,.9,3.1],autoRows,1.5,1.4);
+ archWindows(G,'b',-10,[1.3,3.7,6.1,8.5,10.9],autoRows,1.5,1.4);
+ archWindows(G,'l',0,[-8.7,-6.3,-3.9],autoRows.slice(3),1.5,1.4);   // above the lower wing
+ // Lower three-storey wing: the block steps down beside the tower in the aerial view. It fills the empty
+ // plinth corner behind the canted façade (clear of it: that façade's back leans out to z≈−2.0 at its foot).
+ const LWx=-7.75,LWz=-7.35,LWw=15.5,LWd=10.3,LWh=8.6;
+ add(bx(LWw,LWh,LWd),mTower,LWx,LWh/2+.4,LWz);
+ [3.2,6.0].forEach(y=>add(bx(LWw+.3,.35,LWd+.3),mTowerBand,LWx,y,LWz));
+ archWindows(G,'b',LWz-LWd/2,[-14,-11.6,-9.2,-6.8,-4.4,-2],autoRows.slice(0,3),1.5,1.4);
+ archWindows(G,'l',LWx-LWw/2,[-11.2,-8.8,-6.4,-4],autoRows.slice(0,3),1.5,1.4);
+ // Flat terraces behind parapets (tanks / AC units are placed on them by addRoofKit)
+ archDeck(G,LWx,LWz,LWw,LWd,LWh+.4);archParapet(G,LWx,LWz,LWw,LWd,LWh+.4,{sides:'fbl'});
+ archDeck(G,6,-3,TW,TD,TH+.4);archParapet(G,6,-3,TW,TD,TH+.4);
+ archParapet(G,6,-3,8,9,TH+2.9,{h:.45,t:.22});
 
  // Canted Inverted Tilted Glass Facade (tilted forward by 0.18 rad)
  const tiltG=new THREE.Group();tiltG.position.set(-3.5,6.2,2.4);tiltG.rotation.x=.18;
@@ -1804,7 +1922,7 @@ function buildAuto(){
 
  // Slanted Glass Conservatory / Atrium Entrance
  const AW=7.5,AH=4.8,AD=4.8;
- add(bx(AW,AH,AD),mAtriumGlass,-3.5,AH/2+.4,6.2);
+ add(bx(AW,AH,AD),mAtriumGlass,-3.5,AH/2+.43,6.2);   // double-sided glass: its floor sat on the plinth top (.4) and z-fought through the glass
  const slopedRoof=add(new THREE.PlaneGeometry(AW+.4,5.2),mAtriumGlass,-3.5,AH+1.2,5.2);
  slopedRoof.rotation.x=-.55;
  add(bx(AW+.2,.2,AD+.2),mWhiteFrame,-3.5,AH+.4,6.2);
@@ -1850,7 +1968,7 @@ function buildLibrary(){
  // Materials
  const mGlass=new THREE.MeshStandardMaterial({map:libGlassTex,color:0x93c5fd,metalness:.6,roughness:.15});
  const mPanel=new THREE.MeshStandardMaterial({map:libPanelTex,roughness:.4,metalness:.25});
- const mBody=new THREE.MeshStandardMaterial({color:0x334155,roughness:.7});
+ const mBody=new THREE.MeshStandardMaterial({color:0xd3c8b2,roughness:.85});   // cream render (DSI Library aerial)
  const mDarkEntry=new THREE.MeshStandardMaterial({color:0x0f172a,roughness:.8});
  const mPlinth=new THREE.MeshStandardMaterial({color:0x3f3f46,roughness:.9});
  const mCornice=new THREE.MeshStandardMaterial({color:0xe2e8f0,metalness:.7,roughness:.3});
@@ -1896,6 +2014,14 @@ function buildLibrary(){
  add(bx(14,.35,2.5),mPlinth,1,.35,8.4);
  for(let f=0;f<8;f++)add(new THREE.DodecahedronGeometry(.28,1),mFlower,-4+f*1.2,.65,8.4);
 
+ // From the DSI Library aerial: one half of the block sits under a terracotta hipped roof, the other half is a
+ // flat cream terrace; reading-room windows on the rear and side walls. Both roofs start on the cornice (top 13.9).
+ const libTop=LH+.9;
+ ARCH.mesh(G,archHipGeo(LW/2+.5,LD+2,3.4),ARCH.m.tileRoof,-(LW/2+.5)/2,libTop,-1);
+ archDeck(G,(LW/2+.5)/2,-1,LW/2+.5,LD+2,libTop);archParapet(G,(LW/2+.5)/2,-1,LW/2+.5,LD+2,libTop,{sides:'fbr'});
+ archWindows(G,'b',-9,[-10.5,-7.5,-4.5,-1.5,1.5,4.5,7.5,10.5],[2.6,6.2,9.8],2,1.7);
+ archWindows(G,'r',13,[-7,-4,-1,2],[2.6,6.2,9.8],2,1.7);
+
  return G;
 }
 
@@ -1933,6 +2059,8 @@ function buildManagement(){
  add(bx(RW,RH,RD),mBrick,4.5,RH/2+.4,-1.5);
  for(let f=1;f<=4;f++){
   for(let w=0;w<3;w++)add(bx(1.6,1.4,.2),mWindow,1+w*3.6,f*2.6+1.2,5.6);
+  // rear elevation windows + sills (rear now faces the main campus view)
+  for(let w=0;w<4;w++){add(bx(1.6,1.4,.2),mWindow,-1.2+w*3.6,f*2.6+1.2,-8.6);add(bx(1.9,.15,.35),mPlinth,-1.2+w*3.6,f*2.6+.42,-8.67);}
  }
  add(bx(RW+.4,.4,RD+.4),mPlinth,4.5,RH+.6,-1.5);
 
@@ -1954,6 +2082,12 @@ function buildManagement(){
  // Landscaping / yellow curb flower bed
  add(bx(10,.35,1.8),mYellowCanopy,-3,.35,9.6);
  for(let s=0;s<6;s++)add(new THREE.DodecahedronGeometry(.35,1),mShrub,-6+s*1.2,.7,9.6);
+
+ // Business School aerial: a parapeted cream terrace with a glazed skylight lantern and a stair headroom.
+ const mgTop=RH+.8,mgW=RW+.4,mgD=RD+.4;
+ archDeck(G,4.5,-1.5,mgW,mgD,mgTop);archParapet(G,4.5,-1.5,mgW,mgD,mgTop,{h:.7});
+ ARCH.mesh(G,ARCH.box(6,.9,4.6),ARCH.m.lantern,5.5,mgTop+.45,-2.5);ARCH.zone(G,5.5,-2.5,3.3,2.6);
+ archHeadroom(G,10,-6.3,mgTop,2.6,2.2,2.4,'f');
 
  return G;
 }
@@ -2057,6 +2191,17 @@ function buildHospital(){
   if(Math.abs(h)>3.5)add(new THREE.DodecahedronGeometry(.45,1),mPlant,h,.8,11.2);
  }
 
+ // From the Sagar Hospitals aerial: the wings carry red clay-tile terraces behind white parapets, the taller
+ // centre block a plain concrete terrace; side and rear elevations are punched windows, floor by floor.
+ // Wing roofs are visible from x=±6 (the centre block) out to ±20.5, so their inner side has no parapet.
+ [[1,'fbr'],[-1,'fbl']].forEach(([sx,sides])=>{archDeck(G,sx*13.25,-1,14.5,WD,WH+.4,ARCH.m.tileDeck);archParapet(G,sx*13.25,-1,14.5,WD,WH+.4,{sides});});
+ archDeck(G,0,-.5,CW,CD,CH+.4);archParapet(G,0,-.5,CW,CD,CH+.4,{h:.7});
+ const hospRows=[2.2,5.4,8.6,11.8];
+ archWindows(G,'r',WW+3.5,[-6,-2.8,.4,3.6],hospRows,1.5,1.6);
+ archWindows(G,'l',-(WW+3.5),[-6,-2.8,.4,3.6],hospRows,1.5,1.6);
+ archWindows(G,'b',-8.5,[-18.4,-15.1,-11.8,-8.5,8.5,11.8,15.1,18.4],hospRows,1.6,1.6);
+ archWindows(G,'b',-8.5,[-3.2,0,3.2],[...hospRows,15],1.6,1.6);
+
  return G;
 }
 function buildAmenityCenter(){
@@ -2128,7 +2273,7 @@ function buildAmenityCenter(){
  const dish=add(new THREE.CylinderGeometry(1.2,.2,.4,16),mSteel,-5,BH+CH+4.2,-6);dish.rotation.x=Math.PI/3;
 
  // 5. Large Amenity Center Signboard
- add(new THREE.PlaneGeometry(24,4.2),mSign,0,BH+2.8,-.7);
+ add(new THREE.PlaneGeometry(24,4.2),mSign,0,BH+2.8,-.66);   // signboard mounted just proud of the cafeteria band
 
  // 6. Covered Bus Transit Platform in foreground
  add(bx(18,.35,7),mCanopy,-8,4,8.5);
@@ -2162,7 +2307,7 @@ function buildAmenityCenter(){
   const fBody=new THREE.Mesh(bx(2.3,2.2,5.8),mFireRed);fBody.position.y=1.5;fg.add(fBody);
   const fCab=new THREE.Mesh(bx(2.32,.9,1.8),mVehGlass);fCab.position.set(0,1.8,1.8);fg.add(fCab);
   const fLad=new THREE.Mesh(bx(.9,.18,4.8),mSteel);fLad.position.set(0,2.7,-.5);fg.add(fLad);
-  const fLb=new THREE.Mesh(bx(1.8,.18,.35),mRedLight);fLb.position.set(0,2.7,1.8);fg.add(fLb);
+  const fLb=new THREE.Mesh(bx(1.8,.18,.35),mRedLight);fLb.position.set(0,2.73,1.8);fg.add(fLb);   // sits on top of the ladder rack instead of sharing its top face
   addWheel(fg,-1.15,.45,-1.6);addWheel(fg,1.15,.45,-1.6);
   addWheel(fg,-1.15,.45,1.6);addWheel(fg,1.15,.45,1.6);
   fg.position.set(px,0,pz);fg.rotation.y=ry;G.add(fg);
@@ -2281,6 +2426,11 @@ function buildElectronicsBlock(){
   if(Math.abs(h)>3)add(new THREE.DodecahedronGeometry(.42,1),mPlant,h,.7,BD/2+CD/2+RL+1.2);
  }
  add(new THREE.CylinderGeometry(.05,.08,7,8),mSteel,-6,3.6,BD/2+CD/2+RL+1.8);
+
+ // Electronics & Instrumentation aerial: the roof is almost entirely rows of solar modules. Two fields on the
+ // roof plate (top BH+1.1) with a maintenance aisle between them, stopping short of the atrium (z ≥ 6).
+ archSolarField(G,-9.4,-2.4,16.6,13.2,BH+1.1,"Electronics Block");
+ archSolarField(G,9.4,-2.4,16.6,13.2,BH+1.1,"Electronics Block");
 
  return G;
 }
@@ -2408,10 +2558,226 @@ function buildBlock22(){
  vanG.position.set(-8,0,BD/2+4);vanG.rotation.y=.15;
  G.add(vanG);
 
+ // Computer Science / AI-ML aerial: solar rows and black loft tanks on a parapeted terrace. The cap tops out at
+ // H_TOTAL+.9; the array takes the rear half, addRoofKit puts the tanks on the front half.
+ const capTop=H_TOTAL+.9;
+ archDeck(G,0,-1,GW+.6,GD+.6,capTop);archParapet(G,0,-1,GW+.6,GD+.6,capTop,{h:.55,t:.25});
+ archSolarField(G,0,-4.2,19.5,6.4,capTop+.04,"Block 22");   // stands on the deck finish
+
  return G;
 }
 
-const MODELS={"Block 17":{b:buildGlassBlock,s:.49,ry:Math.PI/2},"Block 13":{b:buildMech,s:.68,ry:0},"Heritage Block":{b:buildHeritage,s:.55,ry:0},"NRI Hostel":{b:buildNRI,s:.44,ry:Math.PI*1.5},"Auditorium":{b:buildAuditorium,s:.60,ry:0},"Automobile Block":{b:buildAuto,s:.60,ry:0},"Library Block":{b:buildLibrary,s:.60,ry:0},"Management Block":{b:buildManagement,s:.60,ry:0},"Sagar Hospital":{b:buildHospital,s:.52,ry:0},"Amenity Center":{b:buildAmenityCenter,s:.60,ry:0},"Electronics Block":{b:buildElectronicsBlock,s:.58,ry:0},"Block 22":{b:buildBlock22,s:.56,ry:0}};
+// ════════ Building realism: sky reflections, material tuning & rooftop services ════════
+// A soft daylight sky, pre-filtered once, so glass, metal and painted façades pick up believable reflections.
+const campusEnvMap=(()=>{
+ // Vertex-coloured sky dome (a built-in material, so three.js applies the PMREM target's encoding correctly)
+ const envScene=new THREE.Scene(),skyGeo=new THREE.SphereGeometry(50,32,16),sp=skyGeo.attributes.position,col=[];
+ const zen=new THREE.Color(0.34,0.50,0.76),hor=new THREE.Color(0.78,0.84,0.92),gnd=new THREE.Color(0.12,0.15,0.20),tc=new THREE.Color();
+ for(let i=0;i<sp.count;i++){const h=sp.getY(i)/50;if(h>0)tc.copy(hor).lerp(zen,Math.pow(h,0.55));else tc.copy(hor).lerp(gnd,Math.pow(-h,0.35));col.push(tc.r,tc.g,tc.b);}
+ skyGeo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+ envScene.add(new THREE.Mesh(skyGeo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,depthWrite:false})));
+ const pm=new THREE.PMREMGenerator(rend);const tex=pm.fromScene(envScene,0.02).texture;pm.dispose();return tex;
+})();
+const tuneBuildingMaterials=g=>{const seen=new Set();g.traverse(c=>{if(!c.isMesh)return;
+ (Array.isArray(c.material)?c.material:[c.material]).forEach(m=>{if(!m||seen.has(m)||!m.isMeshStandardMaterial)return;seen.add(m);
+  const glassy=m.transparent||(m.metalness>=0.5&&m.roughness<=0.3);
+  m.envMap=campusEnvMap;m.envMapIntensity=glassy?1.15:(m.metalness>=0.3?0.7:0.16);
+  if(glassy&&m.roughness<0.08)m.roughness=0.08;   // mirror-perfect glass reads as plastic
+  m.needsUpdate=true;});});};
+
+// Rooftop services typical of the campus blocks: black loft water tanks, AC condensers, solar arrays.
+const solarCellTex=(()=>{const c=document.createElement('canvas');c.width=96;c.height=64;const g=c.getContext('2d');
+ g.fillStyle='#16295e';g.fillRect(0,0,96,64);g.strokeStyle='rgba(203,213,225,0.55)';g.lineWidth=1.2;
+ for(let x=0;x<=96;x+=16){g.beginPath();g.moveTo(x,0);g.lineTo(x,64);g.stroke();}for(let y=0;y<=64;y+=16){g.beginPath();g.moveTo(0,y);g.lineTo(96,y);g.stroke();}
+ return new THREE.CanvasTexture(c);})();
+const roofKitMat={
+ tank:new THREE.MeshStandardMaterial({color:0x1c1f24,roughness:.55,envMap:campusEnvMap,envMapIntensity:.4}),
+ steel:new THREE.MeshStandardMaterial({color:0x8b949e,metalness:.75,roughness:.35,envMap:campusEnvMap,envMapIntensity:.8}),
+ ac:new THREE.MeshStandardMaterial({color:0xdfe3e8,roughness:.5,metalness:.15,envMap:campusEnvMap,envMapIntensity:.45}),
+ grille:new THREE.MeshStandardMaterial({color:0x3f4650,roughness:.7}),
+ solar:new THREE.MeshStandardMaterial({map:solarCellTex,roughness:.2,metalness:.5,envMap:campusEnvMap,envMapIntensity:1.1})
+};
+// Items are modelled in world units (1 ≈ 3 m); w/d = footprint. orient: turn toward world south (solar).
+const ROOF_ITEMS={
+ tanks:{w:2.0,d:1.0,make(){const t=new THREE.Group();
+  const st=new THREE.Mesh(new THREE.BoxGeometry(2.0,.14,1.0),roofKitMat.steel);st.position.y=.07;t.add(st);
+  [-.5,.5].forEach(x=>{const b=new THREE.Mesh(new THREE.CylinderGeometry(.42,.44,.74,18),roofKitMat.tank);b.position.set(x,.14+.37,0);t.add(b);
+   const lid=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.06,14),roofKitMat.tank);lid.position.set(x,.14+.77,0);t.add(lid);});
+  return t;}},
+ ac:{w:1.9,d:.5,make(){const t=new THREE.Group();
+  [-.62,0,.62].forEach(x=>{const u=new THREE.Mesh(new THREE.BoxGeometry(.52,.36,.4),roofKitMat.ac);u.position.set(x,.2,0);t.add(u);
+   const fan=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,.02,16),roofKitMat.grille);fan.position.set(x,.39,0);t.add(fan);
+   const pad=new THREE.Mesh(new THREE.BoxGeometry(.58,.04,.46),roofKitMat.steel);pad.position.set(x,.02,0);t.add(pad);});
+  return t;}},
+ solar:{w:2.1,d:2.5,orient:true,make(){const t=new THREE.Group();
+  [-.62,.62].forEach(z=>{const p=new THREE.Mesh(new THREE.BoxGeometry(2.0,.04,1.0),roofKitMat.solar);p.position.set(0,.42,z);p.rotation.x=.26;t.add(p);
+   [-.85,.85].forEach(x=>{const leg=new THREE.Mesh(new THREE.BoxGeometry(.05,.42,.05),roofKitMat.steel);leg.position.set(x,.21,z-.3);t.add(leg);
+    const legF=new THREE.Mesh(new THREE.BoxGeometry(.05,.24,.05),roofKitMat.steel);legF.position.set(x,.12,z+.3);t.add(legF);});});
+  return t;}}
+};
+
+// ════════ Reference-matched architecture kit (shared materials, cached geometry, instancing) ════════
+// What the Google Earth references show on this campus: flat RCC terraces behind a low parapet with a pale
+// coping, many finished in red clay-tile weathering course (hospital, long hostel slab, heritage wing); stair /
+// lift headrooms; rows of solar modules (CS / AI-ML, Electronics & Instrumentation); a sage-green clear-span roof
+// (auditorium); an ochre pyramid roof (heritage tower); a terracotta hipped roof (DSI Library); cream render walls
+// with punched windows. One material per finish is shared by every building; geometry is cached or instanced.
+const ARCH=(()=>{
+ let sd=2024;const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+ const aniso=Math.min(8,rend.capabilities.getMaxAnisotropy());
+ const canvasTex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=aniso;return t;};
+ // red clay tiles: 8×8 per texture, each tile a slightly different terracotta, dark joints and weathering
+ const tileTex=canvasTex(128,128,g=>{g.fillStyle='#4a2418';g.fillRect(0,0,128,128);
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++){const v=rn();g.fillStyle=`rgb(${124+v*34|0},${40+v*18|0},${30+v*12|0})`;g.fillRect(x*16+1,y*16+1,14,14);}
+  for(let i=0;i<220;i++){g.fillStyle=`rgba(35,18,10,${0.06+rn()*0.12})`;g.fillRect(rn()*128,rn()*128,2+rn()*6,2+rn()*6);}});
+ // weathered cream concrete terrace with damp stains and expansion joints
+ const concTex=canvasTex(128,128,g=>{g.fillStyle='#cdc4b0';g.fillRect(0,0,128,128);
+  for(let i=0;i<36;i++){g.fillStyle=`rgba(112,100,82,${0.05+rn()*0.08})`;g.beginPath();g.arc(rn()*128,rn()*128,4+rn()*16,0,Math.PI*2);g.fill();}
+  g.strokeStyle='rgba(105,95,78,0.32)';g.lineWidth=1;g.beginPath();for(let p=0;p<=128;p+=64){g.moveTo(p,0);g.lineTo(p,128);g.moveTo(0,p);g.lineTo(128,p);}g.stroke();});
+ // sage-green standing-seam sheet (auditorium); ExtrudeGeometry caps use plan units as UVs, so repeat sets seam spacing
+ const seamTex=canvasTex(64,64,g=>{g.fillStyle='#8fa886';g.fillRect(0,0,64,64);
+  for(let x=0;x<64;x+=8){g.fillStyle='rgba(52,70,50,0.38)';g.fillRect(x,0,1.5,64);g.fillStyle='rgba(255,255,255,0.14)';g.fillRect(x+2,0,1,64);}});
+ seamTex.repeat.set(.25,.25);
+ // glazed skylight lantern: glass panes in pale mullions
+ const lanternTex=canvasTex(64,64,g=>{g.fillStyle='#7fa9bd';g.fillRect(0,0,64,64);g.strokeStyle='#e8e4da';g.lineWidth=3;
+  g.beginPath();for(let p=0;p<=64;p+=16){g.moveTo(p,0);g.lineTo(p,64);g.moveTo(0,p);g.lineTo(64,p);}g.stroke();});
+ // Roof finishes are laid 0.04 above the slab they cover; the depth offset keeps them in front at every zoom.
+ const deckMat=o=>new THREE.MeshStandardMaterial(Object.assign({roughness:.9,metalness:0,polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:-4},o));
+ const m={
+  tileDeck:deckMat({map:tileTex,roughness:.82}),
+  concDeck:deckMat({map:concTex}),
+  tileRoof:new THREE.MeshStandardMaterial({map:tileTex,roughness:.8}),
+  greenRoof:new THREE.MeshStandardMaterial({map:seamTex,roughness:.5,metalness:.3}),
+  ochreRoof:new THREE.MeshStandardMaterial({color:0xb8883a,roughness:.55,metalness:.25,flatShading:true}),
+  lantern:new THREE.MeshStandardMaterial({map:lanternTex,metalness:.5,roughness:.2}),
+  parapet:new THREE.MeshStandardMaterial({color:0xd8cfbc,roughness:.88}),
+  coping:new THREE.MeshStandardMaterial({color:0xeee9de,roughness:.7}),
+  headWall:new THREE.MeshStandardMaterial({color:0xe6dfcf,roughness:.85}),
+  door:new THREE.MeshStandardMaterial({color:0x4b3f35,roughness:.8}),
+  // window glass sits 0.05 proud of its wall: a slope-aware offset keeps it in front when seen obliquely
+  glass:new THREE.MeshStandardMaterial({color:0x2a3a4a,metalness:.55,roughness:.22,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),
+  sill:new THREE.MeshStandardMaterial({color:0xe9e3d6,roughness:.75}),
+  fin:new THREE.MeshStandardMaterial({color:0xe7e1d3,roughness:.8}),
+  steel:roofKitMat.steel,solar:roofKitMat.solar
+ };
+ const cache=new Map(),key=a=>a.map(v=>Math.round(v*1000)).join('|');
+ const memo=(k,mk)=>{let g=cache.get(k);if(!g){g=mk();cache.set(k,g);}return g;};
+ const box=(w,h,d)=>memo('b'+key([w,h,d]),()=>new THREE.BoxGeometry(w,h,d));
+ // flat finish w×d with UVs in "tile" units, so the pattern keeps the same scale on every roof
+ const deck=(w,d,tile)=>memo('d'+key([w,d,tile]),()=>{const g=new THREE.PlaneGeometry(w,d),uv=g.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/tile,uv.getY(i)*d/tile);uv.needsUpdate=true;return g;});
+ // several boxes [w,h,d,x,y,z] baked into one geometry (one draw call)
+ const merge=parts=>{const pos=[],nor=[],uv=[],idx=[];let base=0;
+  parts.forEach(([w,h,d,x,y,z])=>{const b=new THREE.BoxGeometry(w,h,d);b.translate(x,y,z);
+   const p=b.attributes.position,n=b.attributes.normal,u=b.attributes.uv;
+   for(let i=0;i<p.count;i++){pos.push(p.getX(i),p.getY(i),p.getZ(i));nor.push(n.getX(i),n.getY(i),n.getZ(i));uv.push(u.getX(i),u.getY(i));}
+   for(let i=0;i<b.index.count;i++)idx.push(b.index.getX(i)+base);base+=p.count;b.dispose();});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  g.setIndex(idx);g.computeBoundingSphere();return g;};
+ const mesh=(G,geo,mat,x,y,z,shadow=true)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;G.add(o);return o;};
+ // roof areas already taken by these details, so addRoofKit does not drop tanks or AC units on top of them
+ const zone=(G,x,z,hw,hd)=>{(G.userData.roofZones=G.userData.roofZones||[]).push({x,z,hw,hd});};
+ return {m,box,deck,merge,mesh,zone,unitPlane:new THREE.PlaneGeometry(1,1),unitBox:new THREE.BoxGeometry(1,1,1)};
+})();
+// Roof finish over a slab whose top is at y (inset a little so its edge tucks under the parapet).
+function archDeck(G,cx,cz,w,d,y,mat=ARCH.m.concDeck,tile=2,inset=.14){
+ const o=ARCH.mesh(G,ARCH.deck(w-2*inset,d-2*inset,tile),mat,cx,y+.04,cz,false);o.rotation.x=-Math.PI/2;return o;}
+// Parapet with coping around a flat roof (top at y). sides: 'f' +z, 'b' −z, 'l' −x, 'r' +x; skip a side that abuts a taller wall.
+// Side walls run between the front/back walls and the copings only touch, so no two faces ever overlap.
+function archParapet(G,cx,cz,w,d,y,o={}){
+ const h=o.h??.8,t=o.t??.28,ov=.06,sides=o.sides||'fblr',has=s=>sides.includes(s),walls=[],caps=[],cy=y+h+.05;
+ [['f',cz+d/2-t/2],['b',cz-d/2+t/2]].forEach(([s,z])=>{if(has(s)){walls.push([w,h,t,cx,y+h/2,z]);caps.push([w+2*ov,.1,t+2*ov,cx,cy,z]);}});
+ const z0=cz-d/2+(has('b')?t:0),z1=cz+d/2-(has('f')?t:0),c0=z0+(has('b')?ov:0),c1=z1-(has('f')?ov:0);
+ [['l',cx-w/2+t/2],['r',cx+w/2-t/2]].forEach(([s,x])=>{if(has(s)){walls.push([t,h,z1-z0,x,y+h/2,(z0+z1)/2]);caps.push([t+2*ov,.1,c1-c0,x,cy,(c0+c1)/2]);}});
+ ARCH.mesh(G,ARCH.merge(walls),o.mat||ARCH.m.parapet,0,0,0);ARCH.mesh(G,ARCH.merge(caps),ARCH.m.coping,0,0,0);
+}
+// Stair / lift headroom on a terrace: rendered box, overhanging slab, door on its front (+z) or back face.
+function archHeadroom(G,x,z,y,w,d,h,door='f'){
+ ARCH.mesh(G,ARCH.box(w,h,d),ARCH.m.headWall,x,y+h/2,z);
+ ARCH.mesh(G,ARCH.box(w+.3,.18,d+.3),ARCH.m.coping,x,y+h+.09,z);
+ const dw=Math.min(1.1,w*.4),dh=Math.min(2.1,h*.75),s=door==='f'?1:-1;
+ ARCH.mesh(G,ARCH.box(dw,dh,.06),ARCH.m.door,x,y+dh/2,z+s*(d/2+.03),false);
+ ARCH.zone(G,x,z,w/2+.2,d/2+.2);
+}
+// Punched windows on a flat wall: face 'f'/'b' (wall plane z=p, us = x positions) or 'r'/'l' (x=p, us = z).
+// One InstancedMesh for the glass and one for the sills, whatever the number of windows.
+function archWindows(G,face,p,us,ys,w,h,sill=true){
+ const n=us.length*ys.length,horiz=face==='f'||face==='b',o=(face==='f'||face==='r')?1:-1;
+ const glass=new THREE.InstancedMesh(ARCH.unitPlane,ARCH.m.glass,n),sl=sill?new THREE.InstancedMesh(ARCH.unitBox,ARCH.m.sill,n):null;
+ const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,{f:0,b:Math.PI,r:Math.PI/2,l:-Math.PI/2}[face],0));
+ const m4=new THREE.Matrix4(),P=new THREE.Vector3(),S=new THREE.Vector3(),at=(u,off,y)=>horiz?P.set(u,y,p+o*off):P.set(p+o*off,y,u);
+ let k=0;for(const u of us)for(const y of ys){
+  glass.setMatrixAt(k,m4.compose(at(u,.05,y),q,S.set(w,h,1)));
+  if(sl)sl.setMatrixAt(k,m4.compose(at(u,.13,y-h/2-.06),q,S.set(w+.24,.12,.2)));k++;}
+ // instances spread across the façade: cull them as a whole only by the building, not the unit-plane bounds
+ [glass,sl].forEach(im=>{if(!im)return;im.frustumCulled=false;im.receiveShadow=true;im.instanceMatrix.needsUpdate=true;G.add(im);});
+ return glass;
+}
+// Rows of tilted PV modules on steel rails, facing world +z like the other campus arrays, filling w×d at roof
+// height y. Module sizes are in world units (1 ≈ 3 m) and converted with the model's scale.
+function archSolarField(G,cx,cz,w,d,y,name){
+ const M=MODELS[name],ry=M.ry,U=1/M.s,fx=-Math.sin(ry),fz=Math.cos(ry),ax=fz,az=-fx,alongX=Math.abs(fz)>.5;
+ const pitch=.95*U,depth=.55*U,seg=1.25*U,gap=.08*U,tilt=.26,rowLen=alongX?w:d,span=alongX?d:w;
+ const rows=Math.max(1,Math.floor(span/pitch)),segs=Math.max(1,Math.floor((rowLen+gap)/(seg+gap))),run=segs*(seg+gap)-gap;
+ const panels=new THREE.InstancedMesh(ARCH.unitBox,ARCH.m.solar,rows*segs),rails=new THREE.InstancedMesh(ARCH.unitBox,ARCH.m.steel,rows*2);
+ const qp=new THREE.Quaternion().setFromEuler(new THREE.Euler(tilt,-ry,0,'YXZ')),qr=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,-ry,0));
+ const m4=new THREE.Matrix4(),P=new THREE.Vector3(),S=new THREE.Vector3();let k=0,j=0;
+ for(let r=0;r<rows;r++){const c=-(rows-1)*pitch/2+r*pitch,rx=cx+fx*c,rz=cz+fz*c;
+  for(let s=0;s<segs;s++){const a=-run/2+seg/2+s*(seg+gap);panels.setMatrixAt(k++,m4.compose(P.set(rx+ax*a,y+.28*U,rz+az*a),qp,S.set(seg,.04*U,depth)));}
+  // Rails stop just under the module's underside (its top would otherwise graze the tilted module) and stand
+  // .02 clear of the roof surface y, so neither the module nor the roof shares a near-equal depth with a rail.
+  [[.38,.18],[-.38,.3]].forEach(([off,hh])=>rails.setMatrixAt(j++,m4.compose(P.set(rx+fx*depth*off,y+.02+hh*U/2,rz+fz*depth*off),qr,S.set(run,hh*U,.06*U))));}
+ [panels,rails].forEach(im=>{im.frustumCulled=false;im.castShadow=true;im.receiveShadow=true;im.instanceMatrix.needsUpdate=true;G.add(im);});
+ ARCH.zone(G,cx,cz,w/2,d/2);
+}
+// Hipped roof w×d×h (ridge along the longer side), base centred at the origin; flat-shaded, planar tile UVs.
+function archHipGeo(w,d,h,tile=1.6){
+ const hw=w/2,hd=d/2,P=[],A=[-hw,0,-hd],B=[hw,0,-hd],C=[hw,0,hd],D=[-hw,0,hd],t=(a,b,c)=>P.push(...a,...b,...c);
+ if(d>=w){const r1=[0,h,-hd+hw],r2=[0,h,hd-hw];t(D,C,r2);t(B,A,r1);t(C,B,r1);t(C,r1,r2);t(A,D,r2);t(A,r2,r1);}
+ else{const r1=[-hw+hd,h,0],r2=[hw-hd,h,0];t(A,D,r1);t(C,B,r2);t(D,C,r2);t(D,r2,r1);t(B,A,r1);t(B,r1,r2);}
+ t(A,B,C);t(A,C,D);   // soffit, seen from under the eaves
+ const g=new THREE.BufferGeometry(),uv=[];g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));
+ for(let i=0;i<P.length;i+=3)uv.push(P[i]/tile,(P[i+2]+P[i+1]*.4)/tile);
+ g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();return g;
+}
+
+// Roof kits for what the references show: no solar on the Automobile block; the Electronics and Block 22 arrays
+// are now explicit rows (archSolarField), so the kit only adds tanks / AC units around them.
+const ROOF_KITS={"Block 17":['tanks','ac'],"Block 13":['tanks','solar'],"Heritage Block":['tanks'],"NRI Hostel":['tanks','tanks','solar','ac'],
+ "Auditorium":['ac','ac'],"Automobile Block":['tanks','ac'],"Library Block":['tanks','ac'],"Management Block":['tanks','ac'],
+ "Sagar Hospital":['tanks'],"Amenity Center":['solar'],"Electronics Block":['ac'],"Block 22":['tanks','tanks']};
+// Places items only where a downward ray finds a flat, unoccupied roof patch big enough for the whole footprint.
+function addRoofKit(g,name,s,ry){
+ const kinds=ROOF_KITS[name];if(!kinds)return;
+ g.updateMatrixWorld(true);
+ const bb=new THREE.Box3().setFromObject(g),topY=bb.max.y,minRoof=topY*0.4;
+ const targets=[];g.traverse(c=>{if(c.isMesh&&!c.isInstancedMesh&&!c.material.transparent&&new THREE.Box3().setFromObject(c).max.y>=minRoof)targets.push(c)});
+ const rc=new THREE.Raycaster(),dn=new THREE.Vector3(0,-1,0),org=new THREE.Vector3(),nm=new THREE.Vector3();
+ const probe=(x,z)=>{org.set(x,topY+2,z);rc.set(org,dn);const h=rc.intersectObjects(targets,false)[0];if(!h||!h.face)return null;
+  nm.copy(h.face.normal).transformDirection(h.object.matrixWorld);return nm.y>0.97?{y:h.point.y,o:h.object}:null;};
+ const U=1/s,occ=(g.userData.roofZones||[]).map(r=>({...r}));
+ const free=(x,z,hw,hd)=>occ.every(r=>Math.abs(r.x-x)>r.hw+hw||Math.abs(r.z-z)>r.hd+hd);
+ const flatAt=(x,z,hw,hd)=>{const c=probe(x,z);if(!c||c.y<minRoof)return null;
+  for(const [dx,dz] of [[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[0,1],[-1,0],[1,0]]){const p=probe(x+dx*hw,z+dz*hd);if(!p||p.o!==c.o||Math.abs(p.y-c.y)>0.02)return null;}return c;};
+ let seed=7;for(const ch of name)seed=(seed*31+ch.charCodeAt(0))>>>0;
+ const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+ const cand=[],st=0.9*U;
+ for(let x=bb.min.x+st;x<bb.max.x;x+=st)for(let z=bb.min.z+st;z<bb.max.z;z+=st){const p=probe(x,z);if(p&&p.y>=minRoof)cand.push({x,z,k:p.y+rnd()*0.15*U});}
+ cand.sort((a,b)=>b.k-a.k);
+ const swap=Math.abs(Math.sin(ry))>0.5;
+ kinds.forEach(kind=>{const spec=ROOF_ITEMS[kind];let hw=(spec.w/2+.3)*U,hd=(spec.d/2+.3)*U;if(spec.orient&&swap)[hw,hd]=[hd,hw];
+  for(const c of cand){if(!free(c.x,c.z,hw,hd))continue;const f=flatAt(c.x,c.z,hw,hd);if(!f)continue;
+   const it=spec.make();it.scale.setScalar(U);it.position.set(c.x,f.y,c.z);if(spec.orient)it.rotation.y=-ry;
+   it.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;}});g.add(it);occ.push({x:c.x,z:c.z,hw,hd});break;}
+ });
+}
+
+// Model fronts (entrance, canopy, signage) are built on local +z. ry turns each front toward the road it is
+// actually reached by. Automobile, Heritage, Block 13 and Management only connect to roads on their north side
+// (every depot route arrives from the north), so they face north (ry=π); a half-turn keeps their footprints.
+const MODELS={"Block 17":{b:buildGlassBlock,s:.49,ry:Math.PI/2},"Block 13":{b:buildMech,s:.68,ry:Math.PI},"Heritage Block":{b:buildHeritage,s:.55,ry:Math.PI},"NRI Hostel":{b:buildNRI,s:.44,ry:Math.PI*1.5},"Auditorium":{b:buildAuditorium,s:.60,ry:0},"Automobile Block":{b:buildAuto,s:.60,ry:Math.PI},"Library Block":{b:buildLibrary,s:.60,ry:0},"Management Block":{b:buildManagement,s:.60,ry:Math.PI},"Sagar Hospital":{b:buildHospital,s:.52,ry:0},"Amenity Center":{b:buildAmenityCenter,s:.60,ry:0},"Electronics Block":{b:buildElectronicsBlock,s:.58,ry:0},"Block 22":{b:buildBlock22,s:.56,ry:0}};
 const incHighlightMap={},resolvedMarkerMap={};
 let selectedBuildingName=null;
 const selectionRingGroup=new THREE.Group();
@@ -2496,7 +2862,7 @@ function hl(n,on){
 const meshes=[],hitboxMeshes=[],byName={};
 B.forEach(([n,x,y,w,h,ht])=>{const [px,pz]=P(x,y);const m=new THREE.Mesh(new THREE.BoxGeometry(w*S,ht,h*S),new THREE.MeshLambertMaterial({color:n.includes("Hospital")?0x2563eb:0x334155}));
  m.position.set(px,ht/2,pz);m.userData={name:n,base:m.material.color.getHex(),ht,bw:w*S,bh:h*S};scene.add(m);meshes.push(m);hitboxMeshes.push(m);byName[n]={mesh:m,pos:new THREE.Vector3(px,0,pz)};
- if(MODELS[n]){const M=MODELS[n];m.material=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false});const g=M.b();g.scale.setScalar(M.s);g.position.set(px,0,pz);g.rotation.y=M.ry;g.traverse(c=>{if(c.isMesh){c.userData=c.userData||{};c.userData.name=n;if(c.geometry&&c.geometry.type==='BoxGeometry'&&!c.material?.transparent)c.castShadow=true;c.receiveShadow=true;meshes.push(c)}});scene.add(g);byName[n].group=g}});
+ if(MODELS[n]){const M=MODELS[n];m.material=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false});const g=M.b();tuneBuildingMaterials(g);addRoofKit(g,n,M.s,M.ry);g.scale.setScalar(M.s);g.position.set(px,0,pz);g.rotation.y=M.ry;g.traverse(c=>{if(c.isMesh){c.userData=c.userData||{};c.userData.name=n;if(c.geometry&&c.geometry.type==='BoxGeometry'&&!c.material?.transparent)c.castShadow=true;c.receiveShadow=true;meshes.push(c)}});scene.add(g);byName[n].group=g}});
 // Bake static campus & building shadows once for zero per-frame shadow overhead
 rend.shadowMap.needsUpdate=true;
 
@@ -2789,7 +3155,19 @@ function addInc(loc,type,sev,ppl){const b=byName[loc];if(!b)return;
  beam.position.y=(ht+3.2)/2;beaconGroup.add(beam);
  beaconGroup.position.set(b.pos.x,0,b.pos.z);scene.add(beaconGroup);
  inc.beacon=beaconGroup;inc.beaconMarker=marker;inc.beaconBaseY=ht+4.2;
- incs.push(inc);hl(loc,true);pinsDirty=true;feed(`<span class="sev">${sev}</span>${type} at ${loc} · ${ppl} people`);assign()}
+ incs.push(inc);hl(loc,true);pinsDirty=true;feed(`<span class="sev">${sev}</span>${type} at ${loc} · ${ppl} people`);assign();sendSmsAlert(loc,type,sev,ppl)}
+async function sendSmsAlert(loc,type,sev,ppl){
+ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ try{
+  const r=await fetch(`${API_BASE}/api/alert`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:loc,type,severity:sev,people:ppl})});
+  if(!r.ok)throw new Error(`HTTP ${r.status}`);
+  const d=await r.json();
+  if(d.skipped)feed(`<span style="color:#94a3b8">✉ SMS alert skipped for ${esc(loc)}: ${esc(d.skipped)}</span>`);
+  else if(d.dry_run)feed(`<span style="color:#facc15">✉ SMS alert (dry run, not sent): ${esc(type)} at ${esc(loc)}</span>`);
+  else if(d.sent>0)feed(`<span style="color:#34d399">✉ SMS alert sent to ${d.sent} recipient(s): ${esc(type)} at ${esc(loc)}</span>`+(d.errors&&d.errors.length?` <span style="color:#f87171">(${esc(d.errors.join('; '))})</span>`:''));
+  else feed(`<span style="color:#f87171">✉ SMS alert failed: ${esc((d.errors||[]).join('; ')||'unknown error')}</span>`);
+ }catch(e){feed(`<span style="color:#f87171">✉ SMS alert failed: backend unreachable (${esc(e.message)})</span>`)}
+}
 function feed(h){const li=document.createElement('li');li.innerHTML=`<small>${new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})}</small> ${h}`;const f=document.getElementById('feed');f.prepend(li);while(f.children.length>30)f.lastChild.remove()}
 
 const dist=(f,inc)=>f.m.position.distanceTo(inc.pos);

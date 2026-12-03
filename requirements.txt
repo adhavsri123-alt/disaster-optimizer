@@ -25,6 +25,10 @@ dimod>=0.12
 # neal: Simulated Annealing sampler for BQMs (no QPU required)
 dwave-neal>=0.6
 
+# --- REST API backend (server.py) ---
+fastapi>=0.110
+uvicorn>=0.29
+
 # --- Utilities ---
 scipy>=1.11     # optional; used for alternative distance computations
 

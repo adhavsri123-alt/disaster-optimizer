@@ -37,6 +37,7 @@ from simulation.simulation import SimulationState, create_simulation
 from optimization.baseline import GreedyBaselineSolver
 from optimization.solver import AllocationPlan
 from utils.explainability import generate_allocation_explanations
+from alerts import sms as sms_alerts
 
 try:
     from optimization.qubo import QUBOSolver
@@ -73,6 +74,13 @@ class SolveRequest(BaseModel):
     rescue_teams: Optional[int] = None
     medical_supplies: Optional[int] = None
     medical_personnel: Optional[int] = None
+
+
+class AlertRequest(BaseModel):
+    location: str
+    type: str
+    severity: int = 3
+    people: int = 0
 
 
 class InjectRequest(BaseModel):
@@ -173,7 +181,14 @@ def health():
         "qubo_available": QUBO_AVAILABLE,
         "locations": len(LOCATIONS),
         "scenarios": list(SCENARIO_REGISTRY.keys()),
+        "sms_alerts": sms_alerts.status(),
     }
+
+
+@app.post("/api/alert")
+def send_sms_alert(req: AlertRequest):
+    """Send an SMS alert for a newly reported incident (see alerts/sms.py)."""
+    return sms_alerts.send_alert(req.location, req.type, req.severity, req.people)
 
 
 @app.get("/api/locations")
