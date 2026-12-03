@@ -1438,22 +1438,30 @@ const ROAD_ADJ=(()=>{
  });
  return adj;
 })();
-function computeRoadWaypoints(fromPos,toPos,incObj){
+let activeBlockedRoadKeys=new Set();
+function computeRoadWaypoints(fromPos,toPos,incObj,ignoreBlocked=false){
  const nearest=(px,pz)=>{let best=null,bd=1e9;for(const [k,[nx,nz]] of Object.entries(ROAD_NODES)){const d=Math.hypot(nx-px,nz-pz);if(d<bd){bd=d;best=k;}}return best;};
  const s=nearest(fromPos.x,fromPos.z),e=nearest(toPos.x,toPos.z);
  if(!s||!e)return [toPos.clone().setY(0.03)];
- const distMap={},prev={},vis=new Set();
- Object.keys(ROAD_NODES).forEach(k=>distMap[k]=1e9);distMap[s]=0;
- while(true){
-  let u=null,bd=1e9;
-  for(const k of Object.keys(ROAD_NODES)){if(!vis.has(k)&&distMap[k]<bd){bd=distMap[k];u=k;}}
-  if(!u||u===e)break;
-  vis.add(u);
-  for(const edge of ROAD_ADJ[u]){
-   if(distMap[u]+edge.d<distMap[edge.n]){distMap[edge.n]=distMap[u]+edge.d;prev[edge.n]=u;}
+ const runDijkstra=(skipBlocked)=>{
+  const distMap={},prev={},vis=new Set();
+  Object.keys(ROAD_NODES).forEach(k=>distMap[k]=1e9);distMap[s]=0;
+  while(true){
+   let u=null,bd=1e9;
+   for(const k of Object.keys(ROAD_NODES)){if(!vis.has(k)&&distMap[k]<bd){bd=distMap[k];u=k;}}
+   if(!u||u===e)break;
+   vis.add(u);
+   for(const edge of ROAD_ADJ[u]){
+    if(skipBlocked&&activeBlockedRoadKeys.has([u,edge.n].sort().join('|')))continue;
+    if(distMap[u]+edge.d<distMap[edge.n]){distMap[edge.n]=distMap[u]+edge.d;prev[edge.n]=u;}
+   }
   }
- }
- const chain=[];let cur=e;while(cur){chain.unshift(cur);cur=prev[cur];}
+  if(s!==e&&!prev[e])return null;
+  const ch=[];let cur=e;while(cur){ch.unshift(cur);cur=prev[cur];}
+  return ch;
+ };
+ let chain=(!ignoreBlocked&&activeBlockedRoadKeys.size)?runDijkstra(true):null;
+ if(!chain)chain=runDijkstra(false)||[e];
  const wps=chain.map(k=>new THREE.Vector3(ROAD_NODES[k][0],0.03,ROAD_NODES[k][1]));
  const endPt=toPos.clone().setY(0.03);
  if(!incObj){
@@ -2659,12 +2667,12 @@ rebuildFleet(3,2,2);
 const blockedRoutesGroup=new THREE.Group();
 scene.add(blockedRoutesGroup);
 const BLOCKED_EDGE_COORDS={
- 'hostel_b|sports_complex':   {x:0, z:55.5, rotY:Math.PI/2, len:22},
- 'hostel_a|sports_complex':   {x:0, z:55.5, rotY:Math.PI/2, len:22},
- 'academic_block|cafeteria':  {x:-22.5, z:-3, rotY:0, len:20},
- 'cafeteria|main_gate':       {x:69, z:-3, rotY:0, len:18},
- 'academic_block|library':    {x:-22.5, z:38, rotY:0, len:20},
- 'hostel_a|hostel_b':         {x:10.5, z:73, rotY:0, len:12}
+ 'hostel_b|sports_complex':   {x:0, z:17.5, rotY:Math.PI/2, len:22, edge:['spine_c','spine_d']},
+ 'hostel_a|sports_complex':   {x:0, z:17.5, rotY:Math.PI/2, len:22, edge:['spine_c','spine_d']},
+ 'academic_block|cafeteria':  {x:-22.5, z:-3, rotY:0, len:20, edge:['left_c','spine_c']},
+ 'cafeteria|main_gate':       {x:69, z:-3, rotY:0, len:18, edge:['right_c','farright_c']},
+ 'academic_block|library':    {x:-22.5, z:38, rotY:0, len:20, edge:['left_d','spine_d']},
+ 'hostel_a|hostel_b':         {x:10.5, z:73, rotY:0, len:12, edge:null}
 };
 const blockedStripeTex=(()=>{
  const c=document.createElement('canvas');c.width=128;c.height=32;const g=c.getContext('2d');
@@ -2688,6 +2696,7 @@ function makeBlockedLabelSprite(){
  return sp;
 }
 function renderBlockedRoutes(blockedEdges){
+ activeBlockedRoadKeys=new Set();
  while(blockedRoutesGroup.children.length){
   const ch=blockedRoutesGroup.children.pop();
   if(ch.traverse)ch.traverse(o=>{
@@ -2709,15 +2718,21 @@ function renderBlockedRoutes(blockedEdges){
   if(!Array.isArray(pair)||pair.length<2)return;
   const key=[String(pair[0]),String(pair[1])].sort().join('|');
   let spec=BLOCKED_EDGE_COORDS[key];
+  if(spec&&spec.edge){
+   activeBlockedRoadKeys.add([...spec.edge].sort().join('|'));
+  }
   if(!spec){
    const b1=byName[LOC_TO_3D[pair[0]]],b2=byName[LOC_TO_3D[pair[1]]];
    if(!b1||!b2)return;
-   const wps=computeRoadWaypoints(b1.pos,b2.pos,null);
+   const wps=computeRoadWaypoints(b1.pos,b2.pos,null,true);
    let bestP1=b1.pos,bestP2=b2.pos,bestLen=-1;
    for(let i=0;i<wps.length-1;i++){
     const d=Math.hypot(wps[i+1].x-wps[i].x,wps[i+1].z-wps[i].z);
     if(d>bestLen){bestLen=d;bestP1=wps[i];bestP2=wps[i+1];}
    }
+   const findNode=(p)=>{let best=null,bd=2;for(const [k,[nx,nz]] of Object.entries(ROAD_NODES)){const d=Math.hypot(nx-p.x,nz-p.z);if(d<bd){bd=d;best=k;}}return best;};
+   const uNode=findNode(bestP1),vNode=findNode(bestP2);
+   if(uNode&&vNode&&uNode!==vNode)activeBlockedRoadKeys.add([uNode,vNode].sort().join('|'));
    const dx=bestP2.x-bestP1.x,dz=bestP2.z-bestP1.z;
    spec={x:(bestP1.x+bestP2.x)*0.5,z:(bestP1.z+bestP2.z)*0.5,rotY:-Math.atan2(dz,dx),len:Math.min(18,Math.max(8,Math.hypot(dx,dz)*0.45))};
   }
@@ -4127,6 +4142,10 @@ async function backendSolveAndDispatch(scenarioKey, solverMode='both'){
 
   // Push backend emergencies into 3D scene
   clearAll();
+  const blockedListEarly = data.scenario?.blocked_routes || data.scenario?.blocked_edges || [];
+  if(typeof renderBlockedRoutes==='function'){
+   renderBlockedRoutes(blockedListEarly);
+  }
   const typeMap = {
    'fire':'Fire','medical_emergency':'Medical',
    'accident':'Accident','flood_infrastructure':'Flood'
