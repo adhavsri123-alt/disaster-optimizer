@@ -808,69 +808,16 @@ body.mode-viewer #stage {
       <p class="auth-sub">Please authenticate your campus identity before entering the real-time dispatch dashboard.</p>
     </div>
 
-    <!-- Mode Tabs -->
-    <div class="auth-tabs">
-      <button type="button" class="auth-tab on" id="tabViewer" data-mode="viewer">
-        <span class="tab-icon">👁️</span>
-        <span class="tab-txt">Sign In as Viewer</span>
-      </button>
-      <button type="button" class="auth-tab" id="tabAdmin" data-mode="admin">
+    <!-- Mode Tabs (Admin Only) -->
+    <div class="auth-tabs" style="grid-template-columns:1fr;">
+      <button type="button" class="auth-tab on" id="tabAdmin" data-mode="admin" style="cursor:default;">
         <span class="tab-icon">🛡️</span>
         <span class="tab-txt">Sign In as Admin</span>
       </button>
     </div>
 
-    <!-- Viewer Form -->
-    <form id="viewerForm" class="auth-form active">
-      <div class="auth-field">
-        <label for="vEmail">Institutional Email <span class="req">*</span></label>
-        <div class="input-wrap">
-          <span class="input-icon">✉️</span>
-          <input type="email" id="vEmail" required placeholder="user@dayanandasagar.edu" autocomplete="email">
-        </div>
-      </div>
-
-      <div class="auth-field">
-        <label for="vUsername">Full Name / Username <span class="req">*</span></label>
-        <div class="input-wrap">
-          <span class="input-icon">👤</span>
-          <input type="text" id="vUsername" required placeholder="e.g. Adhav Sri" autocomplete="name">
-        </div>
-      </div>
-
-      <div class="auth-field">
-        <label for="vDesignation">Campus Designation <span class="req">*</span></label>
-        <div class="input-wrap select-wrap">
-          <span class="input-icon">🏷️</span>
-          <select id="vDesignation" required>
-            <option value="" disabled selected>Select your designation...</option>
-            <option value="Student">Student</option>
-            <option value="Teacher">Teacher / Faculty</option>
-            <option value="Principal">Principal</option>
-            <option value="Vice Principal">Vice Principal</option>
-            <option value="Fire Manager">Fire Safety Manager</option>
-            <option value="Ambulance Manager">Ambulance / Medical Manager</option>
-            <option value="Campus Security">Campus Security Officer</option>
-            <option value="Facility Manager">Facility & Operations Manager</option>
-            <option value="Department Head">Department Head / HOD</option>
-            <option value="Staff / Visitor">Staff / Administration</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="auth-notice viewer-notice">
-        <span>ℹ️</span>
-        <p><strong>Viewer Clearance:</strong> Grants visual telemetry, building risk monitoring, and live emergency notifications.</p>
-      </div>
-
-      <button type="submit" class="auth-submit-btn viewer-btn" id="btnViewerSubmit">
-        <span>Enter Dispatch Center (Viewer)</span>
-        <span class="btn-arrow">→</span>
-      </button>
-    </form>
-
     <!-- Admin Form -->
-    <form id="adminForm" class="auth-form" style="display:none;">
+    <form id="adminForm" class="auth-form active">
       <div class="auth-field">
         <label for="aEmail">Admin Command Email <span class="req">*</span></label>
         <div class="input-wrap">
@@ -914,10 +861,10 @@ body.mode-viewer #stage {
   <h1><span class="brand-badge">QDO</span> QUANTUM DISPATCH <small>Emergency Operations Center · Dayananda Sagar Campus</small></h1>
   <span class="live-pill"><span class="live-dot"></span>GRID ONLINE</span>
   <div id="authProfilePill" class="auth-profile-pill" style="display:none;">
-    <span class="prof-role-badge" id="profRoleBadge">VIEWER</span>
+    <span class="prof-role-badge admin" id="profRoleBadge">ADMIN</span>
     <div class="prof-meta">
-      <span class="prof-name" id="profName">User</span>
-      <span class="prof-sub" id="profSub">Student</span>
+      <span class="prof-name" id="profName">Commander</span>
+      <span class="prof-sub" id="profSub">Operations</span>
     </div>
     <button type="button" class="prof-switch-btn" id="profSwitchBtn" title="Switch User / Re-authenticate">Switch Profile</button>
   </div>
@@ -3212,13 +3159,11 @@ function kpis(){
  if(typeof updateDashboardPanels==='function')updateDashboardPanels();
 }
 
-// --- Authentication & Role Access Gateway ---
-let currentUser = null; // { role: 'viewer'|'admin', email: '', username: '', designation: '', phone: '' }
+// --- Authentication & Role Access Gateway (Admin Only) ---
+let currentUser = null; // { role: 'admin', email: '', username: '', designation: '', phone: '' }
 
 const authGateModal = document.getElementById('authGateModal');
-const tabViewer = document.getElementById('tabViewer');
 const tabAdmin = document.getElementById('tabAdmin');
-const viewerForm = document.getElementById('viewerForm');
 const adminForm = document.getElementById('adminForm');
 const authProfilePill = document.getElementById('authProfilePill');
 const profRoleBadge = document.getElementById('profRoleBadge');
@@ -3226,21 +3171,11 @@ const profName = document.getElementById('profName');
 const profSub = document.getElementById('profSub');
 const profSwitchBtn = document.getElementById('profSwitchBtn');
 
-function switchAuthTab(mode){
-  if(mode === 'viewer'){
-    tabViewer.classList.add('on');
-    tabAdmin.classList.remove('on');
-    viewerForm.style.display = 'flex';
-    adminForm.style.display = 'none';
-  } else {
-    tabAdmin.classList.add('on');
-    tabViewer.classList.remove('on');
-    adminForm.style.display = 'flex';
-    viewerForm.style.display = 'none';
-  }
+function switchAuthTab(){
+  if(tabAdmin) tabAdmin.classList.add('on');
+  if(adminForm) adminForm.style.display = 'flex';
 }
-tabViewer.addEventListener('click', () => switchAuthTab('viewer'));
-tabAdmin.addEventListener('click', () => switchAuthTab('admin'));
+if(tabAdmin) tabAdmin.addEventListener('click', () => switchAuthTab('admin'));
 
 // --- Active Observers Presence Channel in Top Bar ---
 const viewerPresencePill = document.getElementById('viewerPresencePill');
@@ -3283,30 +3218,11 @@ function setAuthenticatedUser(user){
   profSub.textContent = user.role === 'admin' ? (`✉️ ${user.email} · 📞 ${user.phone}`) : (`🏷️ ${user.designation}`);
   feed(`Authenticated as <b>${user.role.toUpperCase()}</b>: ${user.username} (${user.role === 'admin' ? 'Hotline: ' + user.phone : user.designation})`);
 
-  if(user.role === 'viewer'){
-    document.body.classList.add('mode-viewer');
-    document.body.classList.remove('mode-admin');
-  } else {
-    document.body.classList.remove('mode-viewer');
-    document.body.classList.add('mode-admin');
-  }
+  document.body.classList.remove('mode-viewer');
+  document.body.classList.add('mode-admin');
   broadcastPresence(user.role, user);
   setTimeout(resize, 60);
 }
-
-viewerForm.addEventListener('submit', (e) => {
-  e.preventDefault();
-  const email = document.getElementById('vEmail').value.trim();
-  const username = document.getElementById('vUsername').value.trim();
-  const designation = document.getElementById('vDesignation').value;
-  if(!email || !username || !designation) return;
-  setAuthenticatedUser({
-    role: 'viewer',
-    email,
-    username,
-    designation
-  });
-});
 
 const ADMIN_ACCOUNTS = [
   {
@@ -3320,6 +3236,12 @@ const ADMIN_ACCOUNTS = [
     username: "namith14",
     phone: "9989995304",
     roleLabel: "Disaster Specialist"
+  },
+  {
+    email: "sipunpratik@gmail.com",
+    username: "pratik23",
+    phone: "8099019740",
+    roleLabel: "Emergency Responder"
   }
 ];
 
@@ -3370,14 +3292,10 @@ adminForm.addEventListener('submit', (e) => {
 
 profSwitchBtn.addEventListener('click', () => {
   authGateModal.classList.remove('hide');
-  if(currentUser && currentUser.role === 'admin') {
-    switchAuthTab('admin');
-  } else {
-    switchAuthTab('viewer');
-  }
+  switchAuthTab('admin');
 });
 
-// Toast notification for Viewer Mode restriction
+// Toast notification for unauthorized / unauthenticated restriction
 function showAuthToast(msg){
   let t = document.getElementById('authToast');
   if(!t){
@@ -3394,7 +3312,7 @@ function showAuthToast(msg){
 
 function checkAdminPermission(actionName){
   if(!currentUser || currentUser.role !== 'admin'){
-    showAuthToast(`Viewer Read-Only: Only signed-in Admins can trigger ${actionName}. Click 'Switch Profile' in header to log in as Admin.`);
+    showAuthToast(`Admin Authentication Required: Please sign in as Admin to trigger ${actionName}. Click 'Switch Profile' in header.`);
     return false;
   }
   return true;
