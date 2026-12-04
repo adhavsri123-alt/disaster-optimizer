@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QDO · Incident report review</title>
+<style>
+ :root{color-scheme:dark}
+ body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:#0b1220;color:#e2e8f0;padding:24px 16px}
+ main{max-width:1100px;margin:0 auto}h1{font-size:20px;margin:0 0 4px}.sub{color:#94a3b8;font-size:13px;margin:0 0 16px}
+ .card{background:#111a2e;border:1px solid #1f2b44;border-radius:12px;padding:16px;margin-bottom:16px}
+ label{display:block;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#94a3b8;margin:10px 0 5px}
+ input,select{box-sizing:border-box;background:#0b1220;border:1px solid #273553;border-radius:8px;color:#e2e8f0;padding:8px 10px;font:inherit}
+ #loginCard input{width:100%}#loginCard{max-width:420px}
+ button{padding:8px 14px;border:0;border-radius:8px;background:#0284c7;color:#fff;font-weight:700;cursor:pointer}
+ button.rej{background:#52525b}button.link{background:none;color:#7dd3fc;padding:0}
+ .msg{font-size:13px;margin-top:10px;min-height:18px}.err{color:#fca5a5}.ok{color:#86efac}
+ table{width:100%;border-collapse:collapse;font-size:12.5px}td,th{padding:7px 5px;border-bottom:1px solid #1f2b44;text-align:left;vertical-align:top}
+ tr.sel{background:#16223b}tbody tr{cursor:pointer}
+ .pill{display:inline-block;padding:2px 7px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap}
+ .pending_approval{background:#78350f;color:#fde68a}.approved{background:#14532d;color:#bbf7d0}.rejected{background:#3f3f46;color:#e4e4e7}
+ .grid{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}@media(max-width:860px){.grid{grid-template-columns:1fr}}
+ .kv{display:grid;grid-template-columns:120px 1fr;gap:4px 10px;font-size:13px}.kv b{color:#94a3b8;font-weight:600}
+ .hidden{display:none}h3{font-size:13px;margin:16px 0 6px;color:#cbd5e1}
+</style>
+</head>
+<body>
+<main>
+ <h1>Incident report review</h1>
+ <p class="sub">Admin-only. Records are kept for human review; nothing here scores or penalizes reporters.</p>
+
+ <section id="loginCard" class="card">
+  <form id="loginForm">
+   <label for="em">Admin email</label><input id="em" autocomplete="username" required>
+   <label for="cs">Callsign</label><input id="cs" required>
+   <label for="ph">Phone</label><input id="ph" required>
+   <div id="otpRow" class="hidden"><label for="otp">SMS code</label><input id="otp" inputmode="numeric" maxlength="6"></div>
+   <div style="margin-top:14px"><button type="submit" id="loginBtn">Sign in</button></div>
+   <div id="loginMsg" class="msg"></div>
+  </form>
+ </section>
+
+ <section id="app" class="hidden">
+  <div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+   <label style="margin:0">Status</label>
+   <select id="filter"><option value="">All</option><option value="pending_approval">Pending approval</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select>
+   <button id="refresh" type="button">Refresh</button><span style="flex:1"></span><button class="link" id="logout" type="button">Sign out</button>
+  </div>
+  <div class="grid">
+   <div class="card"><table><thead><tr><th>ID</th><th>Reporter</th><th>Incident</th><th>Status</th><th>Submitted (UTC)</th></tr></thead><tbody id="rows"></tbody></table></div>
+   <div class="card" id="detail"><span style="color:#64748b;font-size:13px">Select a report to see its details, audit history and SMS log.</span></div>
+  </div>
+  <div class="card"><h3 style="margin-top:0">User sign-in history (IST)</h3>
+   <table><thead><tr><th>Date &amp; time</th><th>Email / campus ID</th><th>Name</th><th>Result</th><th>Device</th></tr></thead><tbody id="logins"></tbody></table></div>
+ </section>
+</main>
+<script>
+const $=id=>document.getElementById(id),KEY='qdo_review_token';let otpMode=false,sel=null;
+const tok=()=>sessionStorage.getItem(KEY);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(path,opts={}){const h={'Content-Type':'application/json'};if(tok())h.Authorization='Bearer '+tok();
+ const r=await fetch(path,{...opts,headers:h});let d={};try{d=await r.json()}catch(e){}if(r.status===401&&tok()){sessionStorage.removeItem(KEY);show(false);}return{ok:r.ok,status:r.status,d};}
+function show(on){$('loginCard').classList.toggle('hidden',on);$('app').classList.toggle('hidden',!on);if(on){load();loadLogins();}}
+async function load(){const f=$('filter').value;const r=await api('/api/admin/reports'+(f?`?status=${f}`:''));if(!r.ok)return;
+ $('rows').innerHTML=r.d.reports.map(x=>`<tr data-ref="${esc(x.ref)}" class="${x.ref===sel?'sel':''}"><td>${esc(x.ref)}</td><td>${esc(x.reporter_role)} · ${esc(x.reporter_id)}</td><td>${esc(x.type)} · ${esc(x.location)} · S${esc(x.severity)}</td><td><span class="pill ${esc(x.status)}">${esc(x.status_label)}</span></td><td>${esc((x.created_at||'').replace('T',' ').slice(0,19))}</td></tr>`).join('')||'<tr><td colspan="5" style="color:#64748b">No reports.</td></tr>';
+ [...$('rows').querySelectorAll('tr[data-ref]')].forEach(tr=>tr.onclick=()=>{sel=tr.dataset.ref;load();detail(sel);});}
+const istTime=s=>{try{return new Date(s).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'})}catch(e){return s}};
+async function loadLogins(){const r=await api('/api/admin/user-logins');if(!r.ok)return;
+ $('logins').innerHTML=r.d.logins.map(x=>`<tr><td>${esc(istTime(x.at))}</td><td>${esc(x.user_id)}</td><td>${esc(x.name||'')}</td><td>${esc(x.result)}</td><td>${esc(x.ip||'')}</td></tr>`).join('')||'<tr><td colspan="5" style="color:#64748b">No sign-ins yet.</td></tr>';}
+async function detail(ref){const r=await api('/api/admin/reports/'+encodeURIComponent(ref));if(!r.ok)return;const x=r.d;
+ const kv=[['ID',x.ref],['Status',`<span class="pill ${esc(x.status)}">${esc(x.status_label)}</span>`],['Reporter',`${esc(x.reporter_name||'')} (${esc(x.reporter_role)} · ${esc(x.reporter_id)})`],['Source',esc(x.source)],['Incident',`${esc(x.type)} at ${esc(x.location)}`],['Severity / people',`${esc(x.severity)}/5 · ${esc(x.people)}`],['Description',esc(x.description||'—')],['Submitted',esc(x.created_at)],['Decided',x.decided_at?`${esc(x.decided_at)} by ${esc(x.decided_by)} via ${esc(x.decision_channel)}${x.decision_note?': '+esc(x.decision_note):''}`:'—']];
+ $('detail').innerHTML=`<div class="kv">${kv.map(([k,v])=>`<b>${k}</b><span>${v}</span>`).join('')}</div>`+
+  (x.status==='pending_approval'?`<h3>Decision</h3><input id="note" placeholder="Note (optional)" style="width:100%;margin-bottom:8px"><button id="ap">Approve &amp; dispatch</button> <button class="rej" id="rj">Reject</button><div id="decMsg" class="msg"></div>`:'')+
+  `<h3>Audit history</h3><table>${x.audit.map(a=>`<tr><td>${esc(a.at.replace('T',' ').slice(0,19))}</td><td>${esc(a.actor)}</td><td>${esc(a.action)}</td><td>${esc(a.detail)}</td></tr>`).join('')}</table>`+
+  `<h3>SMS log</h3><table>${x.sms.map(s=>`<tr><td>${esc(s.at.replace('T',' ').slice(0,19))}</td><td>${esc(s.purpose)}</td><td>${s.to_last4?'…'+esc(s.to_last4):''}</td><td>${esc(s.status)}</td><td>${esc(s.detail)}</td></tr>`).join('')||'<tr><td style="color:#64748b">None</td></tr>'}</table>`;
+ const dec=async d=>{const m=$('decMsg');m.textContent='…';const r2=await api(`/api/admin/reports/${encodeURIComponent(ref)}/decision`,{method:'POST',body:JSON.stringify({decision:d,note:$('note').value})});
+  m.className='msg '+(r2.ok?'ok':'err');m.textContent=r2.ok?`Report ${r2.d.result}.`:(r2.d.result==='already_decided'?'Already decided.':(r2.d.detail||'Failed.'));load();detail(ref);};
+ if($('ap')){$('ap').onclick=()=>dec('approve');$('rj').onclick=()=>dec('reject');}}
+$('loginForm').onsubmit=async e=>{e.preventDefault();const m=$('loginMsg');m.className='msg';m.textContent='';
+ const body={email:$('em').value,callsign:$('cs').value,phone:$('ph').value};let r;
+ if(!otpMode)r=await api('/api/auth/login',{method:'POST',body:JSON.stringify(body)});
+ else if($('otpRow').classList.contains('hidden')){r=await api('/api/auth/request-otp',{method:'POST',body:JSON.stringify(body)});
+  if(r.ok){$('otpRow').classList.remove('hidden');$('loginBtn').textContent='Verify code';m.textContent='If the details are correct, a code was sent.';}else{m.className='msg err';m.textContent=r.d.message||'Failed.';}return;}
+ else r=await api('/api/auth/verify-otp',{method:'POST',body:JSON.stringify({email:body.email,callsign:body.callsign,otp:$('otp').value})});
+ if(!r.ok){m.className='msg err';m.textContent=r.d.message||'Sign-in failed.';return;}
+ sessionStorage.setItem(KEY,r.d.token);show(true);};
+$('filter').onchange=load;$('refresh').onclick=()=>{load();loadLogins();if(sel)detail(sel);};
+$('logout').onclick=async()=>{await api('/api/auth/logout',{method:'POST'});sessionStorage.removeItem(KEY);show(false);};
+(async()=>{try{const m=await (await fetch('/api/auth/mode')).json();otpMode=m.otp!==false;}catch(e){}
+ if(!tok())return show(false);const r=await api('/api/auth/session');show(!!r.d.authenticated);})();
+</script>
+</body>
+</html>

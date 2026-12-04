@@ -436,6 +436,13 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(
   border: 1px solid rgba(56, 189, 248, 0.4);
   box-shadow: 0 2px 10px rgba(56, 189, 248, 0.2);
 }
+#userPane [hidden]{display:none!important}
+.user-who{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#94a3b8}
+.user-row{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px}
+.user-ok{font-size:12px;color:#86efac;min-height:16px}
+.user-mine{font-size:12px;color:#cbd5e1}.user-mine ul{list-style:none;margin:6px 0 0;padding:0;max-height:110px;overflow:auto}
+.user-mine li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #1e293b}
+.user-mine .st{font-weight:700}.user-mine .pending_approval{color:#fde68a}.user-mine .approved{color:#86efac}.user-mine .rejected{color:#a1a1aa}
 .auth-tab .tab-icon {
   font-size: 14px;
 }
@@ -925,11 +932,15 @@ body.mode-viewer #stage {
       <p class="auth-sub">Authenticate your campus identity to open the real-time dispatch and resource optimization console.</p>
     </div>
 
-    <!-- Mode Tabs (Admin Only) -->
-    <div class="auth-tabs" style="grid-template-columns:1fr;">
-      <button type="button" class="auth-tab on" id="tabAdmin" data-mode="admin" style="cursor:default;">
+    <!-- Mode Tabs: Admin (dashboard) or User (campus members report incidents; no dashboard access) -->
+    <div class="auth-tabs">
+      <button type="button" class="auth-tab on" id="tabAdmin" data-mode="admin">
         <span class="tab-icon">🛡️</span>
         <span class="tab-txt">Sign In as Admin</span>
+      </button>
+      <button type="button" class="auth-tab" id="tabUser" data-mode="user">
+        <span class="tab-icon">🎓</span>
+        <span class="tab-txt">Sign In as User</span>
       </button>
     </div>
 
@@ -997,6 +1008,50 @@ body.mode-viewer #stage {
 
       <div id="adminError" class="auth-error" role="alert" style="display:none;"></div>
     </form>
+
+    <!-- User: campus member sign-in (server /api/reporter/*) and incident report. Reports wait for admin approval. -->
+    <div id="userPane" class="auth-form" style="display:none;">
+     <form id="userLoginForm" class="auth-form" novalidate>
+      <div class="auth-field">
+        <label for="uId">Campus ID (USN / Staff ID) <span class="req">*</span></label>
+        <div class="input-wrap"><span class="input-icon">🎓</span>
+          <input type="text" id="uId" required placeholder="Enter your campus ID" autocomplete="username"></div>
+      </div>
+      <div class="auth-field">
+        <label for="uPw">Password <span class="req">*</span></label>
+        <div class="input-wrap"><span class="input-icon">🔒</span>
+          <input type="password" id="uPw" required placeholder="Enter your password" autocomplete="current-password"></div>
+      </div>
+      <div class="auth-notice viewer-notice"><span>ℹ️</span>
+        <p><strong>User access:</strong> report campus incidents. Reports are reviewed by the campus admin before any dispatch; the command dashboard stays admin-only.</p></div>
+      <button type="submit" class="auth-submit-btn admin-btn" id="btnUserLogin"><span class="auth-spin"></span><span class="btn-label">Sign In</span><span class="btn-arrow">→</span></button>
+     </form>
+     <form id="userReportForm" class="auth-form" novalidate hidden>
+      <div class="user-who"><span id="userWho"></span><button type="button" class="otp-link" id="userLogout">Sign out</button></div>
+      <div class="auth-field">
+        <label for="uLoc">Location <span class="req">*</span></label>
+        <div class="input-wrap"><span class="input-icon">📍</span>
+          <input type="text" id="uLoc" list="uPlaces" maxlength="80" required placeholder="e.g. Block 17"></div>
+        <datalist id="uPlaces"></datalist>
+      </div>
+      <div class="user-row">
+        <div class="auth-field"><label for="uType">Type</label><div class="input-wrap"><span class="input-icon">⚠️</span>
+          <select id="uType"><option>Fire</option><option>Medical</option><option>Accident</option><option>Flood</option><option>Other</option></select></div></div>
+        <div class="auth-field"><label for="uSev">Severity 1-5</label><div class="input-wrap"><span class="input-icon">🔥</span>
+          <input type="number" id="uSev" min="1" max="5" value="3" required></div></div>
+        <div class="auth-field"><label for="uPpl">People</label><div class="input-wrap"><span class="input-icon">👥</span>
+          <input type="number" id="uPpl" min="0" max="5000" value="1" required></div></div>
+      </div>
+      <div class="auth-field">
+        <label for="uDesc">What happened? (optional)</label>
+        <div class="input-wrap"><span class="input-icon">📝</span><input type="text" id="uDesc" maxlength="500" placeholder="Short description"></div>
+      </div>
+      <button type="submit" class="auth-submit-btn admin-btn" id="btnUserReport"><span class="auth-spin"></span><span class="btn-label">Submit Report</span><span class="btn-arrow">→</span></button>
+      <div id="userOk" class="user-ok" role="status"></div>
+      <div class="user-mine"><b>My reports</b><ul id="userMine"></ul></div>
+     </form>
+     <div id="userError" class="auth-error" role="alert" style="display:none;"></div>
+    </div>
   </div>
 </div>
 
@@ -1248,6 +1303,31 @@ const CAMPUS={
  cars:[[-44.56,-84.2,0,3],[-49.96,-79.5,0,4],[-60.76,-69.0,0,4],[-55.36,-69.0,0,3],[-49.96,-69.0,0,3],[-47.26,-69.0,3.142,3],[-44.56,-69.0,3.142,0],[-39.16,-69.0,3.142,5],[-63.46,-64.3,3.142,0],[-60.76,-64.3,3.142,5],[-49.96,-64.3,3.142,5],[-47.26,-64.3,3.142,5],[-44.56,-64.3,3.142,5],[-41.86,-64.3,0,0],[-87.6,-26.3,4.712,5],[-87.6,-29.0,4.712,0]],
  lamps:[[40.26,-84.0,0.0],[13.5,21.28,-1.349],[-7.82,24.3,-1.518],[-26.9,24.95,-1.56],[-35.54,29.65,1.582],[-18.28,77.03,0.322],[-36.64,-86.37,-1.01],[-44.68,-30.99,-1.501],[-32.54,-78.46,-0.086],[-21.75,-92.16,-1.363],[-20.5,36.96,0.0],[-20.5,58.38,0.0],[7.42,-91.5,1.571],[25.62,-91.5,1.571],[40.26,-37.38,0.0],[23.86,32.53,0.084],[37.55,-0.29,-0.238],[-34.94,-50.5,-0.085]]
 };
+// Canteen beside the woods, east of the fountain plaza: an official, selectable incident location like the blocks.
+// Its service lane continues Block 19's spur (a27) east along the north side of the plaza to a kerbside stop at its door.
+const CANTEEN={x:-9.5,z:-14.8,w:7.5,d:5.0};
+// Main-gate temple bay. The golden temple (2× scale: half-width 2.9, back 2.5, front 3.2) stands just inside the main gate,
+// west of it, squared to the gate and facing into the campus. It is set 0.6 beside the gate pillar and pushed outward
+// until every part clears the campus road's curb by 0.5; the boundary wall then steps out round its back (0.5 behind it),
+// so the road, its glow and the gate opening stay exactly where they are.
+const GATE_TEMPLE=(()=>{const W0=[-6.99,-97.01],W1=[1.39,-97.51],gx=(W0[0]+W1[0])/2,gz=(W0[1]+W1[1])/2,ry=-Math.atan2(W1[1]-W0[1],W1[0]-W0[0]),
+ c=Math.cos(ry),sn=Math.sin(ry),toW=(lx,lz)=>[gx+lx*c+lz*sn,gz-lx*sn+lz*c],half=Math.hypot(W1[0]-W0[0],W1[1]-W0[1])/2,HW=2.9,BK=2.5,FR=3.2,xl=-half-0.6-HW;
+ const segs=[...CAMPUS.roads,...CAMPUS.spurs].map(([u,v])=>[CAMPUS.nodes[u],CAMPUS.nodes[v]]);
+ const dSeg=(p,a,b)=>{const vx=b[0]-a[0],vz=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*vx+(p[1]-a[1])*vz)/(vx*vx+vz*vz)));return Math.hypot(p[0]-a[0]-t*vx,p[1]-a[1]-t*vz);};
+ const clear=zl=>{for(let i=0;i<=10;i++)for(let k=0;k<=10;k++){const p=toW(xl-HW+2*HW*i/10,zl-BK+(BK+FR)*k/10);if(segs.some(([a,b])=>dSeg(p,a,b)<1.625+0.5))return false;}return true;};
+ let zl=0;while(!clear(zl)&&zl>-12)zl-=0.05;
+ const wz=zl-BK-0.5;
+ return{pos:toW(xl,zl),ry,bay:[toW(xl-HW-0.6,wz),toW(-half,wz)]};})();
+{const i=CAMPUS.walls.findIndex(w=>w[0]===-14&&w[1]===-96.6&&w[2]===-6.99),[A,Bp]=GATE_TEMPLE.bay;
+ CAMPUS.walls.splice(i,1,[-14,-96.6,A[0],A[1]],[A[0],A[1],Bp[0],Bp[1]],[Bp[0],Bp[1],-6.99,-97.01]);
+ const j=CAMPUS.bound.findIndex(p=>p[0]===-14&&p[1]===-96.6);CAMPUS.bound.splice(j+1,0,A,Bp,[-6.99,-97.01],[1.39,-97.51]);}
+CAMPUS.nodes.c_lane=[-35.5,-10.5];CAMPUS.nodes.a_can=[CANTEEN.x,-10.5];
+CAMPUS.edges.push(["a27","c_lane"],["c_lane","a_can"]);CAMPUS.spurs.push(["a27","c_lane"],["c_lane","a_can"]);
+CAMPUS.access["Canteen"]="a_can";
+B.push(["Canteen",CANTEEN.x*10+600,CANTEEN.z*10+800,CANTEEN.w*10,CANTEEN.d*10,3.4,0]);
+// Small Hindu shrine at the west edge of the wooded hill, near the walkway: a visual landmark only
+// (not in B, routing, labels or incidents). Stands on open ground, so no trees are moved.
+const TEMPLE={x:-7.0,z:-39.5,ry:-0.4};
 const S=1/10,P=(x,y)=>[(x-600)*S,(y-800)*S];
 const BASES=[["Ambulance","Medical bay",0x38bdf8],["Ambulance","Medical bay",0x38bdf8],["Ambulance","Medical bay",0x38bdf8],["Fire truck","Fire station",0xf97316],["Fire truck","Fire station",0xf97316],["Security","Security post",0xa78bfa],["Security","Security post",0xa78bfa]];
 const NEED={Fire:["Fire truck","Ambulance"],Medical:["Ambulance"],Accident:["Ambulance","Security"],Flood:["Fire truck","Security"]};
@@ -1497,15 +1577,64 @@ const footballTex=canvasTex(256,512,(g,w,h)=>{for(let y=0;y<h;y+=32){g.fillStyle
  g.strokeStyle='rgba(240,248,240,0.9)';g.lineWidth=3;g.strokeRect(14,14,w-28,h-28);
  g.beginPath();g.moveTo(14,h/2);g.lineTo(w-14,h/2);g.stroke();g.beginPath();g.arc(w/2,h/2,34,0,Math.PI*2);g.stroke();
  [[14,1],[h-14,-1]].forEach(([y0,sg])=>{g.strokeRect(w/2-70,sg>0?y0:y0-78,140,78);g.strokeRect(w/2-34,sg>0?y0:y0-28,68,28);});});
-const courtTex=canvasTex(128,256,(g,w,h)=>{g.fillStyle='#8f3a2e';g.fillRect(0,0,w,h);g.strokeStyle='rgba(245,245,240,0.9)';g.lineWidth=2;
- [[8,8,w-16,h/2-12],[8,h/2+4,w-16,h/2-12]].forEach(([x,y,cw,ch])=>{g.fillStyle='#3f6f8f';g.fillRect(x,y,cw,ch);g.strokeRect(x,y,cw,ch);g.beginPath();g.moveTo(x,y+ch/2);g.lineTo(x+cw,y+ch/2);g.stroke();g.strokeRect(x+cw*0.18,y+ch*0.2,cw*0.64,ch*0.6);});});
-const pbsTex=canvasTex(128,256,(g,w,h)=>{g.fillStyle='#3a7d3f';g.fillRect(0,0,w,h);g.strokeStyle='rgba(240,248,240,0.75)';g.lineWidth=2;g.strokeRect(8,8,w-16,h-16);
- g.beginPath();g.ellipse(w/2,h/2,w*0.32,h*0.38,0,0,Math.PI*2);g.stroke();g.fillStyle='#b9a27a';g.fillRect(w/2-6,h/2-22,12,44);});
+// Two full basketball courts stacked along z (canvas y): lanes, free-throw and centre circles, three-point arcs.
+// COURT_PX is shared with the hoops below so each hoop sits over its painted basket.
+const COURT_PX={w:256,h:512,x:16,cw:224,ch:232,ys:[16,264],hoop:0.055};
+const courtTex=canvasTex(COURT_PX.w,COURT_PX.h,(g,w,h)=>{g.fillStyle='#8f3a2e';g.fillRect(0,0,w,h);g.lineWidth=3;
+ COURT_PX.ys.forEach(y=>{const x=COURT_PX.x,cw=COURT_PX.cw,ch=COURT_PX.ch,cx=x+cw/2,mid=y+ch/2;
+  const laneW=cw*0.3,laneD=ch*0.2,ftR=cw*0.11,arcR=cw*0.36,cR=cw*0.09,ends=[[y,1],[y+ch,-1]];
+  g.fillStyle='#3f6f8f';g.fillRect(x,y,cw,ch);
+  g.fillStyle='#2c5776';ends.forEach(([by,sg])=>g.fillRect(cx-laneW/2,sg>0?by:by-laneD,laneW,laneD));
+  g.strokeStyle='rgba(245,245,240,0.92)';g.strokeRect(x,y,cw,ch);
+  g.beginPath();g.moveTo(x,mid);g.lineTo(x+cw,mid);g.stroke();g.beginPath();g.arc(cx,mid,cR,0,Math.PI*2);g.stroke();
+  ends.forEach(([by,sg])=>{g.strokeRect(cx-laneW/2,sg>0?by:by-laneD,laneW,laneD);
+   g.beginPath();g.arc(cx,by+sg*laneD,ftR,0,Math.PI*2);g.stroke();
+   // three-point line: straight corner lines, then an arc round the basket
+   const hy=by+sg*ch*COURT_PX.hoop,t0=Math.asin(0.94),d=arcR*0.94,cy=hy+sg*arcR*Math.cos(t0),base=sg>0?Math.PI/2:-Math.PI/2;
+   g.beginPath();g.moveTo(cx-d,by);g.lineTo(cx-d,cy);g.stroke();g.beginPath();g.moveTo(cx+d,by);g.lineTo(cx+d,cy);g.stroke();
+   g.beginPath();g.arc(cx,hy,arcR,base-t0,base+t0);g.stroke();
+   g.beginPath();g.moveTo(cx-cw*0.08,by+sg*ch*0.035);g.lineTo(cx+cw*0.08,by+sg*ch*0.035);g.stroke();});});});
+// Tennis court centred in the green ground (long axis along z), drawn in scene units so the net below lines up with it.
+const TENNIS={halfLen:8,halfW:3.69,singlesHalfW:2.77,service:4.31,postOff:4.1};
+const pbsTex=canvasTex(256,512,(g,w,h)=>{const P=CAMPUS.sport.pbs,sw=P[0][0]-P[2][0],sl=P[1][1]-P[0][1];
+ const X=u=>(u+sw/2)/sw*w,Y=v=>(v+sl/2)/sl*h,T=TENNIS;
+ g.fillStyle='#3a7d3f';g.fillRect(0,0,w,h);g.fillStyle='#2c6a45';g.fillRect(X(-T.halfW),Y(-T.halfLen),X(T.halfW)-X(-T.halfW),Y(T.halfLen)-Y(-T.halfLen));
+ g.strokeStyle='rgba(248,250,246,0.95)';g.lineWidth=3;const ln=(a,b2,c,d)=>{g.beginPath();g.moveTo(X(a),Y(b2));g.lineTo(X(c),Y(d));g.stroke();};
+ g.strokeRect(X(-T.halfW),Y(-T.halfLen),X(T.halfW)-X(-T.halfW),Y(T.halfLen)-Y(-T.halfLen));
+ [-1,1].forEach(sg=>{ln(sg*T.singlesHalfW,-T.halfLen,sg*T.singlesHalfW,T.halfLen);ln(-T.singlesHalfW,sg*T.service,T.singlesHalfW,sg*T.service);
+  ln(0,sg*T.halfLen,0,sg*(T.halfLen-0.3));});
+ ln(0,-T.service,0,T.service);g.lineWidth=2;g.strokeStyle='rgba(20,24,28,0.6)';ln(-T.postOff,0,T.postOff,0);});
 const xzShape=pts=>{const s=new THREE.Shape();pts.forEach(([x,z],i)=>i?s.lineTo(x,-z):s.moveTo(x,-z));return s;};
 const flatShape=(pts,mat,y,parent=scene)=>{const m=new THREE.Mesh(new THREE.ShapeGeometry(xzShape(pts)),mat);m.rotation.x=-Math.PI/2;m.position.y=y;m.receiveShadow=true;parent.add(m);return m;};
 const bboxOf=pts=>{const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1]);return {x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs)};};
 const flatRect=(pts,mat,y)=>{const b=bboxOf(pts),m=new THREE.Mesh(new THREE.PlaneGeometry(b.x1-b.x0,b.z1-b.z0),mat);
  m.rotation.x=-Math.PI/2;m.position.set((b.x0+b.x1)/2,y,(b.z0+b.z1)/2);m.receiveShadow=true;scene.add(m);return m;};
+
+// Spectator stand (from site photos) on the pitch's west touchline, facing Blocks 13/14 across it: four concrete
+// terrace rows of blue and yellow bucket seats, a front wall with a steel railing, aisle gaps, and a tensile canopy on
+// arched ribs over the middle. It sits in the clear strip between the walkway at x=-13.44 and the touchline.
+{const F=bboxOf(CAMPUS.sport.football),xf=F.x0-0.3,z0=33,z1=65,L=z1-z0,zc=(z0+z1)/2,RD=0.42,ROWS=4;
+ const add=(geo,m,x,y,z,cast=true)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;groundStatic.add(o);return o;};
+ const conc=new THREE.MeshStandardMaterial({color:0xb9b4aa,roughness:0.92}),steel=new THREE.MeshStandardMaterial({color:0xc4c9cf,roughness:0.35,metalness:0.7}),
+  rib=new THREE.MeshStandardMaterial({color:0xe9e4d6,roughness:0.5,metalness:0.2}),
+  canvasM=new THREE.MeshStandardMaterial({color:0xf1ead8,roughness:0.7,side:THREE.DoubleSide});
+ const rowY=i=>0.12+i*0.16,rowX=i=>xf-RD*(i+0.5);
+ for(let i=0;i<ROWS;i++)add(new THREE.BoxGeometry(RD,rowY(i),L),conc,rowX(i),rowY(i)/2,zc);
+ add(new THREE.BoxGeometry(0.08,0.2,L),conc,xf+0.04,0.1,zc);
+ add(new THREE.BoxGeometry(0.04,0.04,L),steel,xf+0.05,0.55,zc);
+ for(let z=z0;z<=z1+0.01;z+=1.6)add(new THREE.BoxGeometry(0.04,0.38,0.04),steel,xf+0.05,0.38,z);
+ // seats: one instanced mesh per colour; blocks of 8 alternate blue/yellow, offset each row; a gap at each aisle
+ {const seat=cbMergeBoxes([[0.2,0.05,0.2,0,0.04,0],[0.04,0.2,0.2,-0.09,0.14,0]]),pos={b:[],y:[]};
+  for(let i=0;i<ROWS;i++){let n=0;for(let z=z0+0.25;z<z1-0.1;z+=0.27){const seg=(z-z0)%8;if(seg<0.5)continue;
+    pos[(Math.floor(n/8)+i)%2?'y':'b'].push([rowX(i)+0.05,rowY(i),z]);n++;}}
+  const d=new THREE.Object3D();[['b',0x2457c5],['y',0xf2c12e]].forEach(([k,c])=>{const im=new THREE.InstancedMesh(seat,new THREE.MeshStandardMaterial({color:c,roughness:0.5}),pos[k].length);
+   pos[k].forEach(([x,y,z],j)=>{d.position.set(x,y,z);d.updateMatrix();im.setMatrixAt(j,d.matrix);});im.castShadow=true;im.receiveShadow=true;scene.add(im);});}
+ // tensile canopy over the middle: back posts, arched ribs, vaulted membrane
+ {const cz0=zc-10,cz1=zc+10,R=2.0,a=0.467,cx=xf-RD*ROWS/2,cy=0.1,xb=cx-R*Math.sin(a);
+  add(new THREE.CylinderGeometry(R,R,cz1-cz0,14,1,true,Math.PI-a,2*a).rotateX(Math.PI/2),canvasM,cx,cy,zc);
+  for(let z=cz0;z<=cz1+0.01;z+=4){add(new THREE.TorusGeometry(R,0.04,6,16,2*a).rotateZ(Math.PI/2-a),rib,cx,cy,z);
+   add(new THREE.CylinderGeometry(0.05,0.06,1.9,8),rib,xb,0.95,z);}}
+}
 
 // Wooded hill (centre of the key map), parking lots, pond, sports grounds, central plaza, lawns
 flatShape(CAMPUS.woods,zoneMat({map:woodsTex,roughness:0.95},0.3),0.008);
@@ -1516,6 +1645,41 @@ CAMPUS.park.forEach((p,i)=>{if(i!==BIKE_LOT)flatShape(p,parkMat,0.012);});
 flatRect(CAMPUS.sport.football,zoneMat({map:footballTex,roughness:0.9},0.6),0.012);
 flatRect(CAMPUS.sport.courts,zoneMat({map:courtTex,roughness:0.8},0.6),0.012);
 flatRect(CAMPUS.sport.pbs,zoneMat({map:pbsTex,roughness:0.9},0.6),0.012);
+// Sports equipment as light 3-D geometry: tennis net and posts, basketball hoops, football goals.
+// It joins groundStatic, so mergeStaticCampus() folds it into a few draw calls and the one-time shadow bake includes it.
+{const add=(geo,mat,x,y,z,parent=groundStatic,cast=true)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m;};
+ const white=new THREE.MeshStandardMaterial({color:0xf2f4f2,roughness:0.5,metalness:0.15});
+ const steel=new THREE.MeshStandardMaterial({color:0x56606c,roughness:0.55,metalness:0.5});
+ const rimMat=new THREE.MeshStandardMaterial({color:0xff6a1a,roughness:0.45,metalness:0.3,emissive:0x5a1e00,emissiveIntensity:0.4});
+ const netDark=new THREE.MeshStandardMaterial({color:0x1b2026,roughness:0.9,transparent:true,opacity:0.62,side:THREE.DoubleSide,depthWrite:false});
+ const netLight=new THREE.MeshStandardMaterial({color:0xf4f6f4,roughness:0.9,transparent:true,opacity:0.35,side:THREE.DoubleSide,depthWrite:false});
+ const vbar=(len,r)=>new THREE.CylinderGeometry(r,r,len,8),xbar=(len,r)=>vbar(len,r).rotateZ(Math.PI/2),zbar=(len,r)=>vbar(len,r).rotateX(Math.PI/2);
+ // Tennis: net across the middle of the court, posts just outside the doubles sidelines
+ {const b=bboxOf(CAMPUS.sport.pbs),cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,T=TENNIS,span=T.postOff*2;
+  [-1,1].forEach(sg=>add(vbar(0.72,0.05),steel,cx+sg*T.postOff,0.36,cz));
+  add(new THREE.PlaneGeometry(span,0.6),netDark,cx,0.36,cz,groundStatic,false);
+  add(new THREE.BoxGeometry(span,0.05,0.03),white,cx,0.665,cz);}
+ // Basketball: a hoop over the basket at both ends of each court, facing into its court; one shared pole between the courts
+ {const b=bboxOf(CAMPUS.sport.courts),P=COURT_PX,kx=(b.x1-b.x0)/P.w,kz=(b.z1-b.z0)/P.h,cx=b.x0+(P.x+P.cw/2)*kx;
+  const hoopOff=P.ch*P.hoop*kz,ends=[];P.ys.forEach(y=>{ends.push([b.z0+y*kz,1],[b.z0+(y+P.ch)*kz,-1]);});
+  const gapMid=(ends[1][0]+ends[2][0])/2,poles=new Set();
+  const boardGeo=new THREE.BoxGeometry(0.78,0.5,0.04),rimGeo=new THREE.TorusGeometry(0.14,0.018,6,18).rotateX(Math.PI/2),
+   hoopNetGeo=new THREE.CylinderGeometry(0.14,0.09,0.2,12,1,true);
+  ends.forEach(([zb,sg],i)=>{const pz=(i===1||i===2)?gapMid:zb-sg*0.3,bz=zb+sg*(hoopOff-0.17),rz=zb+sg*hoopOff;
+   if(!poles.has(pz)){poles.add(pz);add(vbar(1.78,0.065),steel,cx,0.89,pz);}
+   add(zbar(Math.abs(bz-pz),0.035),steel,cx,1.55,(bz+pz)/2);
+   add(boardGeo,white,cx,1.5,bz);
+   add(rimGeo,rimMat,cx,1.3,rz);add(hoopNetGeo,netLight,cx,1.2,rz,groundStatic,false);});}
+ // Football: a goal on each goal line (painted 14 px inside the 512 px pitch texture), net running back off the pitch
+ {const b=bboxOf(CAMPUS.sport.football),cx=(b.x0+b.x1)/2,inset=(b.z1-b.z0)*14/512,W=3,H=1,D=0.8,r=0.06,tilt=Math.atan2(-D,H),sl=Math.hypot(D,H);
+  const side=new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(0,H),new THREE.Vector2(D,0)])).rotateY(-Math.PI/2);
+  [[b.z0+inset,Math.PI],[b.z1-inset,0]].forEach(([z,ry])=>{const g=new THREE.Group();g.position.set(cx,0,z);g.rotation.y=ry;groundStatic.add(g);
+   [-1,1].forEach(sg=>{const x=sg*W/2;add(vbar(H,r),white,x,H/2,0,g);
+    add(vbar(sl,0.025).rotateX(tilt),white,x,H/2,D/2,g);add(zbar(D,0.025),white,x,0.025,D/2,g);
+    add(side,netLight,x,0,0,g,false);});
+   add(xbar(W+2*r,r),white,0,H,0,g);add(xbar(W,0.025),white,0,0.025,D,g);
+   add(new THREE.PlaneGeometry(W,sl).rotateX(tilt),netLight,0,H/2,D/2,g,false);});}
+}
 {const [px,pz,pr]=CAMPUS.pond;
  const water=new THREE.Mesh(new THREE.CircleGeometry(pr,40),zoneMat({color:0x1e6fa8,emissive:0x0b3a5c,emissiveIntensity:0.35,roughness:0.15,metalness:0.4},0.6));
  water.rotation.x=-Math.PI/2;water.position.set(px,0.012,pz);scene.add(water);
@@ -1534,15 +1698,15 @@ const ACCESS_NODE=CAMPUS.access;   // building / depot → node a vehicle stops 
 const roadXZ=(a,b,w)=>road(a[0]*10+600,a[1]*10+800,b[0]*10+600,b[1]*10+800,w);
 CAMPUS.roads.forEach(([u,v])=>roadXZ(ROAD_NODES[u],ROAD_NODES[v],2.4));
 CAMPUS.spurs.forEach(([u,v])=>roadXZ(ROAD_NODES[u],ROAD_NODES[v],2.0));
-// Sagar Hospital Road outside the boundary and the two gate links (drawn only; not part of the campus routing graph)
-for(let i=0;i<CAMPUS.ext.length-1;i++)roadXZ(CAMPUS.ext[i],CAMPUS.ext[i+1],2.8);
+// The two gate links (drawn only; not part of the campus routing graph). The Sagar Hospital Road strip outside the west
+// boundary (CAMPUS.ext) is no longer drawn: it was decoration only and showed as a stray glowing line round the campus.
 CAMPUS.gateLinks.forEach(([x1,z1,x2,z2])=>roadXZ([x1,z1],[x2,z2],2.4));
 // Junction pads: asphalt discs where strips meet or turn, so curbs and edge lines never show across a junction
 {const deg={};CAMPUS.edges.forEach(([u,v])=>{deg[u]=(deg[u]||0)+1;deg[v]=(deg[v]||0)+1;});
  const padGeo=new THREE.CircleGeometry(1.0,28);
  const addPad=(x,z,r)=>{const p=new THREE.Mesh(padGeo,padMat);p.scale.set(r,r,1);p.rotation.x=-Math.PI/2;p.position.set(x,0.029,z);p.receiveShadow=true;groundStatic.add(p);};
  Object.entries(ROAD_NODES).forEach(([k,[x,z]])=>{const d=deg[k]||0;if(d>=3)addPad(x,z,1.95);else if(d===2)addPad(x,z,1.45);else if(d===1)addPad(x,z,k[0]==='a'?2.1:1.6);});
- CAMPUS.ext.forEach(([x,z])=>addPad(x,z,1.7));}
+}
 
 // Pedestrian walkways (visual only, never in ROAD_NODES): cut where they meet a road
 CAMPUS.walks.forEach(([x1,z1,x2,z2])=>walkway(x1,z1,x2,z2,1.4));
@@ -1643,12 +1807,15 @@ const wallMat=new THREE.MeshStandardMaterial({color:0x8a8f98,roughness:0.86});
   d.position.set(x+Math.cos(a)*0.36,2.84,z-Math.sin(a)*0.36);d.updateMatrix();heads.setMatrixAt(i,d.matrix);});
  poles.castShadow=true;[poles,arms,heads].forEach(m=>envPropsGroup.add(m));}
 
+// The open ground between the Amenity Center and Block 19 now holds the fountain plaza (see below)
+const inAmenityPlaza=(x,z)=>x>-45&&x<-3&&z>-45&&z<-2;
 // Rock outcrop on the wooded hill, gazebos, hedge strip, and small unlabelled pavilions (estimated)
 {const [rx,rz,rr]=CAMPUS.rock,rockMat=new THREE.MeshStandardMaterial({color:0x6b7280,roughness:0.95,flatShading:true}),rg=new THREE.DodecahedronGeometry(1,0);
  [[0,0,3.2],[-0.45,0.3,2.3],[0.5,-0.35,2.1],[0.15,0.6,1.7],[-0.3,-0.6,1.9],[0.62,0.42,1.4]].forEach(([ox,oz,s],i)=>{
   const m=new THREE.Mesh(rg,rockMat);m.position.set(rx+ox*rr,s*0.35,rz+oz*rr);m.scale.set(s,s*0.62,s*0.9);m.rotation.y=i*1.3;m.castShadow=true;m.receiveShadow=true;envPropsGroup.add(m);});}
 {const roofM=new THREE.MeshStandardMaterial({color:0xd9692c,roughness:0.7,flatShading:true}),postM=new THREE.MeshStandardMaterial({color:0xe7dcc8,roughness:0.8});
- CAMPUS.gazebo.forEach(([x,z])=>{const g=new THREE.Group();
+ CAMPUS.gazebo.forEach(([x,z])=>{if(Math.abs(x-CANTEEN.x)<CANTEEN.w/2+1.5&&Math.abs(z-CANTEEN.z)<CANTEEN.d/2+1.5)return;   // the canteen stands here
+  const g=new THREE.Group();
   const fl=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.5,0.14,6),postM);fl.position.y=0.07;g.add(fl);
   for(let k=0;k<6;k++){const p=new THREE.Mesh(new THREE.BoxGeometry(0.12,1.8,0.12),postM);const a=k/6*Math.PI*2;p.position.set(Math.cos(a)*1.15,0.95,Math.sin(a)*1.15);g.add(p);}
   const rf=new THREE.Mesh(new THREE.ConeGeometry(1.85,1.0,6),roofM);rf.position.y=2.35;rf.castShadow=true;g.add(rf);
@@ -1656,8 +1823,224 @@ const wallMat=new THREE.MeshStandardMaterial({color:0x8a8f98,roughness:0.86});
 CAMPUS.hedges.forEach(([x1,z1,x2,z2])=>{const l=Math.hypot(x2-x1,z2-z1),h=new THREE.Mesh(new THREE.BoxGeometry(l,0.7,1.2),hedgeMat);
  h.position.set((x1+x2)/2,0.35,(z1+z2)/2);h.rotation.y=-Math.atan2(z2-z1,x2-x1);h.castShadow=true;h.receiveShadow=true;envPropsGroup.add(h);});
 {const wallM=new THREE.MeshStandardMaterial({color:0x9f3b36,roughness:0.82}),roofM=new THREE.MeshStandardMaterial({color:0x5d6470,roughness:0.9});
- CAMPUS.pavilions.forEach(([x,z],i)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(5,2.6,5),wallM);b.position.set(x,1.3,z);b.rotation.y=i*0.4;b.castShadow=true;b.receiveShadow=true;scene.add(b);
+ CAMPUS.pavilions.forEach(([x,z],i)=>{if(inAmenityPlaza(x,z))return;   // replaced by the fountain plaza below
+  const b=new THREE.Mesh(new THREE.BoxGeometry(5,2.6,5),wallM);b.position.set(x,1.3,z);b.rotation.y=i*0.4;b.castShadow=true;b.receiveShadow=true;scene.add(b);
   const r=new THREE.Mesh(new THREE.BoxGeometry(5.5,0.22,5.5),roofM);r.position.set(x,2.71,z);r.rotation.y=i*0.4;r.castShadow=true;scene.add(r);});}
+
+// Plaza in the open ground between the Amenity Center and Block 19 (from a site photo): brick-paved circle with a
+// shallow round fountain basin, and a small trainer-aircraft display on the lawn beside it, with hedges and flower beds.
+// It replaces the placeholder pavilion boxes that stood here. Static, so it merges with groundStatic.
+{const F=[-28,-18],PC=[-25.5,-22],PR=8.3,LAWN=CAMPUS.lawns[1],LC=[LAWN.reduce((a,p)=>a+p[0],0)/4,LAWN.reduce((a,p)=>a+p[1],0)/4];
+ const add=(geo,mat,x,y,z,parent=groundStatic,cast=true)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m;};
+ const flat=geo=>geo.rotateX(-Math.PI/2);
+ // paving: herringbone-ish brick pavers in warm grey-brown, with a darker stone kerb ring
+ const paveTex=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#6f6152';g.fillRect(0,0,w,h);let sd=311;const r=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+  const cols=['#a48f78','#9a856e','#ae9a82','#927d68','#a8937a'];
+  for(let by=0;by<4;by++)for(let bx=0;bx<4;bx++){const x0=bx*32,y0=by*32,vert=(bx+by)%2;
+   for(let k=0;k<2;k++){g.fillStyle=cols[Math.floor(r()*cols.length)];vert?g.fillRect(x0+k*16+1,y0+1,14,30):g.fillRect(x0+1,y0+k*16+1,30,14);}}});
+ paveTex.wrapS=paveTex.wrapT=THREE.RepeatWrapping;paveTex.repeat.set(PR,PR);
+ add(flat(new THREE.CircleGeometry(PR,64)),zoneMat({map:paveTex,roughness:0.9},4),PC[0],0.024,PC[1],groundStatic,false);
+ add(flat(new THREE.RingGeometry(PR,PR+0.35,64)),zoneMat({color:0x8b8f96,roughness:0.9},4),PC[0],0.024,PC[1],groundStatic,false);
+ // fountain: low yellow basin wall, inner wall, water a little below the rim, small central pedestal
+ const rimM=new THREE.MeshStandardMaterial({color:0xe2c14e,roughness:0.75}),innerM=new THREE.MeshStandardMaterial({color:0xb79a45,roughness:0.85,side:THREE.BackSide}),
+  waterM=new THREE.MeshStandardMaterial({color:0x2f8fb0,emissive:0x0b3a5c,emissiveIntensity:0.3,roughness:0.15,metalness:0.35}),stoneM=new THREE.MeshStandardMaterial({color:0xd8d2c4,roughness:0.8});
+ const RO=2.6,RI=2.2,BH=0.42;
+ add(new THREE.CylinderGeometry(RO,RO+0.08,BH,48,1,true),rimM,F[0],BH/2,F[1]);
+ add(new THREE.CylinderGeometry(RI,RI,BH,48,1,true),innerM,F[0],BH/2,F[1],groundStatic,false);
+ add(flat(new THREE.RingGeometry(RI,RO,48)),rimM,F[0],BH,F[1],groundStatic,false);
+ add(flat(new THREE.CircleGeometry(RI,48)),waterM,F[0],BH-0.12,F[1],groundStatic,false);
+ add(new THREE.CylinderGeometry(0.22,0.32,0.45,12),stoneM,F[0],BH-0.12+0.22,F[1]);
+ add(new THREE.CylinderGeometry(0.42,0.18,0.1,16),stoneM,F[0],BH+0.2,F[1]);
+ // aircraft display on the lawn: low-wing trainer on a pedestal, nose towards the fountain
+ {const g=new THREE.Group();g.position.set(LC[0],0,LC[1]);g.rotation.y=Math.atan2(F[0]-LC[0],F[1]-LC[1]);groundStatic.add(g);
+  const white=new THREE.MeshStandardMaterial({color:0xf3f4f2,roughness:0.45,metalness:0.2}),red=new THREE.MeshStandardMaterial({color:0xb4302a,roughness:0.5}),
+   dark=new THREE.MeshStandardMaterial({color:0x1f2933,roughness:0.25,metalness:0.5}),grey=new THREE.MeshStandardMaterial({color:0x6b7280,roughness:0.7});
+  const Y=1.35;
+  add(new THREE.BoxGeometry(1.1,0.3,1.1),stoneM,0,0.15,0,g);add(new THREE.CylinderGeometry(0.12,0.14,Y-0.5,10),grey,0,0.3+(Y-0.5)/2,0,g);
+  add(new THREE.CylinderGeometry(0.3,0.12,3.6,14).rotateX(Math.PI/2),white,0,Y,0,g);                 // fuselage, nose at +z
+  add(new THREE.SphereGeometry(0.3,14,10).scale(1,1,1.3),white,0,Y,1.8,g);                          // nose
+  add(new THREE.SphereGeometry(0.1,10,8),red,0,Y,2.2,g);add(new THREE.BoxGeometry(1.3,0.12,0.04),dark,0,Y,2.24,g);   // spinner, propeller
+  add(new THREE.SphereGeometry(0.26,14,10).scale(0.95,0.75,2.0),dark,0,Y+0.22,0.6,g);               // canopy
+  add(new THREE.BoxGeometry(5.0,0.08,0.85),white,0,Y-0.16,0.55,g);                                   // low wing
+  [-1,1].forEach(sg=>add(new THREE.BoxGeometry(0.4,0.09,0.86),red,sg*2.32,Y-0.16,0.55,g));            // red wing tips
+  add(new THREE.BoxGeometry(1.8,0.06,0.45),white,0,Y+0.04,-1.6,g);                                   // tailplane
+  add(new THREE.BoxGeometry(0.06,0.7,0.6),red,0,Y+0.4,-1.62,g);                                      // fin
+  add(new THREE.BoxGeometry(0.02,0.1,2.6),red,0.29,Y+0.02,0.1,g);add(new THREE.BoxGeometry(0.02,0.1,2.6),red,-0.29,Y+0.02,0.1,g);  // cheat line
+  [[-0.7,0.55],[0.7,0.55],[0,-1.55]].forEach(([x,z],i)=>{add(new THREE.BoxGeometry(0.05,i<2?0.55:0.3,0.05),grey,x,Y-(i<2?0.45:0.3),z,g);
+   add(new THREE.CylinderGeometry(i<2?0.14:0.08,i<2?0.14:0.08,0.08,12).rotateZ(Math.PI/2),dark,x,Y-(i<2?0.72:0.45),z,g);});
+  // hedge behind the aircraft and a low hedge bed at its feet
+  add(new THREE.BoxGeometry(6.2,0.7,0.8),hedgeMat,0,0.35,-3.4,g);add(new THREE.BoxGeometry(2.6,0.35,0.5),hedgeMat,0,0.18,2.9,g);}
+ // flower beds round the plaza edge: soil ring, shrub, a few red flowers
+ {const soilM=new THREE.MeshStandardMaterial({color:0x5a3e2b,roughness:0.95}),flowerM=new THREE.MeshStandardMaterial({color:0xd8313a,roughness:0.6}),
+   bush=new THREE.DodecahedronGeometry(0.55,0),bloom=new THREE.SphereGeometry(0.11,6,4);
+  [[-32.6,-22.2],[-30.2,-13.4],[-20.6,-16.2]].forEach(([x,z],i)=>{add(new THREE.CylinderGeometry(0.95,1.0,0.22,16),stoneM,x,0.11,z);
+   add(new THREE.CylinderGeometry(0.82,0.82,0.04,16),soilM,x,0.24,z,groundStatic,false);
+   const b=add(bush,hedgeMat,x,0.62,z);b.scale.set(1,0.8,1);b.rotation.y=i;
+   for(let k=0;k<6;k++){const a=k/6*Math.PI*2+i;add(bloom,flowerM,x+Math.cos(a)*0.62,0.36,z+Math.sin(a)*0.62,groundStatic,false);}});}
+}
+
+// Hindu temple (from site photos): gopuram-style shrine on a raised granite base reached by stone steps between rough
+// granite walls. Front = local +z.
+{const g=new THREE.Group();g.position.set(TEMPLE.x,0,TEMPLE.z);g.rotation.y=TEMPLE.ry;groundStatic.add(g);
+ const graniteTex=canvasTex(128,64,(c,w,h)=>{c.fillStyle='#7d7263';c.fillRect(0,0,w,h);let sd=901;const r=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+  const cols=['#b8a78c','#a99a80','#c2b298','#9f927c','#b3a185'];
+  for(let y=0;y<4;y++){let x=-r()*20;while(x<w){const bw=18+r()*22;c.fillStyle=cols[Math.floor(r()*cols.length)];c.fillRect(x+1,y*16+1,bw-2,14);x+=bw;}}});
+ graniteTex.wrapS=graniteTex.wrapT=THREE.RepeatWrapping;graniteTex.repeat.set(3,1.2);
+ const M={granite:new THREE.MeshStandardMaterial({map:graniteTex,roughness:0.95}),rock:new THREE.MeshStandardMaterial({color:0x9c9282,roughness:0.95,flatShading:true}),
+  step:new THREE.MeshStandardMaterial({color:0x8f877a,roughness:0.95}),white:new THREE.MeshStandardMaterial({color:0xf2efe8,roughness:0.85}),
+  red:new THREE.MeshStandardMaterial({color:0xa8432f,roughness:0.8}),dark:new THREE.MeshStandardMaterial({color:0x1c1512,roughness:0.95}),
+  marigold:new THREE.MeshStandardMaterial({color:0xf6c21c,roughness:0.7,emissive:0x5a3c00,emissiveIntensity:0.25}),saffron:new THREE.MeshStandardMaterial({color:0xf08a1c,roughness:0.75}),
+  gold:new THREE.MeshStandardMaterial({color:0xd8aa3a,roughness:0.35,metalness:0.75}),blue:new THREE.MeshStandardMaterial({color:0x1f4f8f,roughness:0.6}),
+  green:new THREE.MeshStandardMaterial({color:0x3f9a6a,roughness:0.6}),pink:new THREE.MeshStandardMaterial({color:0xd8708a,roughness:0.6}),
+  skin:new THREE.MeshStandardMaterial({color:0xd9a277,roughness:0.6}),plate:new THREE.MeshStandardMaterial({color:0xdbe8f6,roughness:0.6})};
+ const add=(geo,m,x,y,z,cast=true)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;g.add(o);return o;},bx=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+ const BH=0.9,HW=3.6,HD=2.6,HH=1.5,hz=-0.3,fz=hz+HD/2,top=BH+HH;
+ // raised granite base with a few boulders round it, steps up the front between rough granite walls
+ add(bx(4.2,BH,3.4),M.granite,0,BH/2,-0.3);
+ [[-2.2,-1.4,0.75],[2.25,-0.9,0.65],[-1.9,1.25,0.5],[1.6,-2.05,0.6],[2.3,0.9,0.45]].forEach(([x,z,r],i)=>{const o=add(new THREE.DodecahedronGeometry(r,0),M.rock,x,r*0.45,z);o.scale.set(1,0.7,1);o.rotation.y=i;});
+ for(let i=0;i<4;i++)add(bx(1.3,(i+1)*BH/4,0.32),M.step,0,(i+1)*BH/8,1.4+(3-i)*0.32);
+ [-1,1].forEach(sx=>{add(bx(0.5,BH+0.45,1.35),M.granite,sx*0.92,(BH+0.45)/2,1.95);add(bx(0.58,0.1,1.42),M.step,sx*0.92,BH+0.5,1.95);});
+ // gopuram-style temple (from site photos): yellow entrance hall with a blue door frame and name board, a red-and-white
+ // cornice, then a short tapering tower of painted tiers lined with coloured figure niches, a barrel-vault crown and gold kalasas
+ const C=k=>new THREE.MeshStandardMaterial({color:k,roughness:0.7});
+ const Y={hall:C(0xe8c24a),door:C(0x2f6fb5),pink:C(0xe27aa8),green:C(0x3fae7a),sky:C(0x5aa9e6),orange:C(0xf08a2c),red:C(0xc0392b),cream:C(0xf3ead6)};
+ add(bx(HW,HH,HD),Y.hall,0,BH+HH/2,hz);
+ add(bx(0.8,1.15,0.05),M.dark,0,BH+0.575,fz+0.01,false);
+ [-0.5,0.5].forEach(x=>add(bx(0.2,1.25,0.1),Y.door,x,BH+0.625,fz+0.05));add(bx(1.2,0.16,0.1),Y.door,0,BH+1.3,fz+0.05);
+ add(bx(0.95,0.05,0.5),M.saffron,0,BH+0.03,fz+0.2,false);
+ add(bx(1.7,0.24,0.03),Y.cream,0,BH+1.56,fz+0.02,false);
+ add(bx(HW+0.3,0.12,HD+0.3),Y.cream,0,top+0.06,hz);add(bx(HW+0.2,0.16,HD+0.2),Y.red,0,top+0.2,hz);
+ const cols=[Y.pink,Y.green,Y.sky,Y.orange,Y.red];
+ let y=top+0.28;[[3.1,2.2],[2.5,1.8],[1.9,1.4]].forEach(([w,d],t)=>{const h=0.42;
+  add(bx(w,h,d),t%2?Y.sky:Y.green,0,y+h/2,hz);add(bx(w+0.14,0.07,d+0.14),Y.cream,0,y+h+0.035,hz);
+  const n=Math.round(w/0.42);for(let i=0;i<n;i++){const x=-w/2+(i+0.5)*w/n;
+   add(bx(0.18,0.3,0.06),cols[(i+t)%cols.length],x,y+h/2,hz+d/2+0.03,false);add(bx(0.18,0.3,0.06),cols[(i+t+2)%cols.length],x,y+h/2,hz-d/2-0.03,false);}
+  y+=h+0.07;});
+ add(new THREE.CylinderGeometry(0.42,0.42,1.5,12,1,false,-Math.PI/2,Math.PI).rotateZ(Math.PI/2),Y.orange,0,y,hz);
+ add(bx(0.1,0.5,0.86),Y.pink,-0.78,y+0.12,hz);add(bx(0.1,0.5,0.86),Y.pink,0.78,y+0.12,hz);
+ [-0.55,-0.18,0.18,0.55].forEach(x=>{add(new THREE.SphereGeometry(0.08,8,6),M.gold,x,y+0.48,hz);add(new THREE.ConeGeometry(0.05,0.14,6),M.gold,x,y+0.6,hz);});
+}
+// Heritage Block bust, from the entrance close-up: a decorative landmark only (not in B, so it is no location, label or route
+// stop). It stands under the entrance canopy, close in front of the teal pier between the glass walls, facing out: a polished
+// black granite pedestal that tapers upward under a wider cap, a dark bust in a jacket with glasses, a marigold garland with
+// a red-orange pendant, and brass stanchion posts either side.
+{const hr=B.find(r=>r[0]==='Heritage Block'),[hx,hz]=P(hr[1],hr[2]),th=hr[6],xl=8.0,zl=4.65,y0=0.12;
+ const g=new THREE.Group();g.position.set(hx+zl*Math.sin(th)+xl*Math.cos(th),0,hz+zl*Math.cos(th)-xl*Math.sin(th));g.rotation.y=th;groundStatic.add(g);
+ const m=(c,r,mt=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:mt});
+ const M={granite:m(0x0f1012,0.18,0.3),bust:m(0x23211f,0.4,0.45),brass:m(0xcaa64a,0.3,0.85),yellow:m(0xf3c21b,0.7),orange:m(0xec7a12,0.7),red:m(0xc9231f,0.65),black:m(0x08090a,0.4)};
+ const add=(geo,mat,x,y,z)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;g.add(o);return o;};
+ add(new THREE.BoxGeometry(0.72,0.08,0.58),M.granite,0,y0+0.04,0);
+ add(new THREE.CylinderGeometry(0.311,0.382,0.95,4,1).rotateY(Math.PI/4).scale(1,1,0.8),M.granite,0,y0+0.08+0.475,0);
+ add(new THREE.BoxGeometry(0.58,0.07,0.48),M.granite,0,y0+1.065,0);add(new THREE.BoxGeometry(0.36,0.06,0.26),M.granite,0,y0+1.13,0);
+ const b=y0+1.16;
+ add(new THREE.SphereGeometry(0.26,16,10,0,Math.PI*2,0,Math.PI/2).scale(1.3,1.05,0.7),M.bust,0,b,0);              // shoulders and jacket
+ add(new THREE.CylinderGeometry(0.065,0.075,0.1,12),M.bust,0,b+0.29,0);
+ add(new THREE.SphereGeometry(0.135,16,12).scale(0.92,1.12,1.0),M.bust,0,b+0.44,0.01);                                // head
+ [-1,1].forEach(s=>{add(new THREE.SphereGeometry(0.03,8,6).scale(0.6,1.2,1),M.bust,s*0.122,b+0.44,0);
+  add(new THREE.TorusGeometry(0.034,0.007,6,14),M.black,s*0.046,b+0.46,0.13);});
+ add(new THREE.BoxGeometry(0.03,0.007,0.007),M.black,0,b+0.46,0.135);
+ // marigold garland round the neck, hanging onto the chest, with its pendant over the pedestal cap
+ [[0.16,0.034,M.yellow,0],[0.125,0.024,M.orange,0.012]].forEach(([R,t,mt,dz])=>add(new THREE.TorusGeometry(R,t,6,18,Math.PI).rotateZ(Math.PI).scale(1,1.45,1).rotateX(-0.5),mt,0,b+0.27,0.12+dz));
+ add(new THREE.SphereGeometry(0.045,8,6),M.red,0,b+0.06,0.2);add(new THREE.SphereGeometry(0.035,8,6),M.orange,0,b-0.01,0.21);add(new THREE.SphereGeometry(0.03,8,6),M.yellow,0,b-0.07,0.22);
+ // brass stanchion posts
+ [-1.45,-1.0,1.0,1.45].forEach(x=>{add(new THREE.CylinderGeometry(0.09,0.09,0.03,12),M.brass,x,y0+0.015,0.45);
+  add(new THREE.CylinderGeometry(0.022,0.022,0.6,8),M.brass,x,y0+0.33,0.45);add(new THREE.SphereGeometry(0.04,10,8),M.brass,x,y0+0.66,0.45);});
+}
+// Block 22 garden: the lawn directly in front (east) of Block 22, across its road, laid out as a small formal garden inside
+// the existing patch: stone edging round the lawn, a paved path across it with a round flower bed in a paved ring at the
+// centre, four corner flower beds, low trimmed hedges along the long sides (broken at the path) and round clipped shrubs.
+// Everything sits inside the patch and stays low, so roads, walks, the entrance and labels are untouched.
+{const Q4=CAMPUS.lawns[0],[A,Bq,C,Dq]=Q4;                                    // A/B east edge, C/D west edge; A,D north, B,C south
+ const lerp=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t],Q=(u,v)=>lerp(lerp(Dq,A,u),lerp(C,Bq,u),v);
+ const ang=(p,q)=>Math.atan2(-(q[1]-p[1]),q[0]-p[0]),len=(p,q)=>Math.hypot(q[0]-p[0],q[1]-p[1]);
+ const mergeGeos=geos=>{const pos=[],nor=[],idx=[];let off=0;geos.forEach(g=>{const p=g.attributes.position,n=g.attributes.normal;
+  for(let i=0;i<p.count;i++){pos.push(p.getX(i),p.getY(i),p.getZ(i));nor.push(n.getX(i),n.getY(i),n.getZ(i));}
+  (g.index?Array.from(g.index.array):[...Array(p.count).keys()]).forEach(v=>idx.push(v+off));off+=p.count;g.dispose();});
+  const m=new THREE.BufferGeometry();m.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));m.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));m.setIndex(idx);return m;};
+ const seg=(p,q,w,h,y)=>new THREE.BoxGeometry(len(p,q),h,w).rotateY(ang(p,q)).translate((p[0]+q[0])/2,y,(p[1]+q[1])/2);
+ const disc=(c,r,h,y,sx=1)=>new THREE.CylinderGeometry(r,r,h,28).scale(sx,1,1).translate(c[0],y,c[1]);
+ const mat=(c,r=0.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+ const put=(geos,m)=>{const o=new THREE.Mesh(mergeGeos(geos),m);o.receiveShadow=true;o.castShadow=true;groundStatic.add(o);};
+ const kerb=[],path=[],soil=[],hedge=[];
+ // stone edging, just inside the patch
+ const e=0.03,ring=[Q(e,e),Q(1-e,e),Q(1-e,1-e),Q(e,1-e)];ring.forEach((p,i)=>kerb.push(seg(p,ring[(i+1)%4],0.22,0.14,0.07)));
+ // paved path across the lawn (west to east) and a paved ring round the centre bed
+ const ctr=Q(0.5,0.5);path.push(seg(Q(e,0.5),Q(1-e,0.5),1.1,0.05,0.055),disc(ctr,2.0,0.06,0.06));
+ soil.push(disc(ctr,1.15,0.1,0.1));kerb.push(new THREE.TorusGeometry(1.2,0.08,6,28).rotateX(Math.PI/2).translate(ctr[0],0.1,ctr[1]));
+ // corner flower beds (oval, aligned with the patch)
+ const beds=[[0.24,0.2],[0.76,0.2],[0.24,0.8],[0.76,0.8]].map(([u,v])=>Q(u,v)),rot=ang(Q(0,0.5),Q(1,0.5));
+ beds.forEach(c=>soil.push(new THREE.CylinderGeometry(1,1,0.1,24).scale(1.3,1,0.75).rotateY(rot).translate(c[0],0.1,c[1])));
+ // low hedges along the north and south sides, broken where the path meets the edge
+ [[0.08,0.92,0.09],[0.08,0.92,0.91]].forEach(([u0,u1,v])=>hedge.push(seg(Q(u0,v),Q(u1,v),0.5,0.45,0.27)));
+ [[0.09,0.08,0.38],[0.09,0.62,0.92],[0.91,0.08,0.38],[0.91,0.62,0.92]].forEach(([u,v0,v1])=>hedge.push(seg(Q(u,v0),Q(u,v1),0.45,0.4,0.25)));
+ put(kerb,mat(0xb7ad9c));put(path,mat(0xc9b9a0));put(soil,mat(0x5a3f2c,0.95));put(hedge,mat(0x2f6b2e,0.9));
+ // round clipped shrubs and the flowers (instanced, one draw call each)
+ const shr=[[0.15,0.38],[0.15,0.62],[0.85,0.38],[0.85,0.62],[0.5,0.2],[0.5,0.8]].map(([u,v])=>Q(u,v));
+ const sm=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.42,1),mat(0x3f8a36,0.85),shr.length),o3=new THREE.Object3D();
+ shr.forEach(([x,z],i)=>{o3.position.set(x,0.42,z);o3.scale.set(1,0.85,1);o3.updateMatrix();sm.setMatrixAt(i,o3.matrix);});sm.castShadow=sm.receiveShadow=true;groundStatic.add(sm);
+ const cols=[0xd9302f,0xf2c12e,0xe46aa8,0xf08a1c,0xf5f1e6].map(c=>new THREE.Color(c)),fl=[];let sd=4421;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+ [[ctr,1.0,1.0],...beds.map(c=>[c,1.15,0.65])].forEach(([c,rx,rz],b)=>{for(let k=0;k<26;k++){const a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*0.85,lx=Math.cos(a)*r*rx,lz=Math.sin(a)*r*rz,
+  cs=Math.cos(b?rot:0),sn=Math.sin(b?rot:0);fl.push([c[0]+lx*cs+lz*sn,c[1]-lx*sn+lz*cs,cols[(b+(k%3===0?1:0))%cols.length]]);}});
+ const fm=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.1,0),mat(0xffffff,0.7),fl.length);
+ fl.forEach(([x,z,c],i)=>{o3.position.set(x,0.2,z);o3.scale.setScalar(1);o3.updateMatrix();fm.setMatrixAt(i,o3.matrix);fm.setColorAt(i,c);});groundStatic.add(fm);
+}
+// DSCE main entrance, from its photo: built across the gate road where it passes through the gap in the north boundary
+// wall (between the wall ends at x −7.0 and +1.4), turned to the wall line. Two square light-blue pillars stand on the wall
+// ends and carry a cream overhead sign, framed in blue and fitted between them, with the Dayananda Sagar Institutions logo and
+// the red name, and a red DSCE plate on the right-hand pillar (as seen from the street). Outside the gate, to the right of
+// it from the street, stands the golden temple from the photo (2× size), in a small wall bay beside the gate. The black metal gates with gold tops are shown swung open
+// against the inside of the wall, so the 2.4-wide road and the 8-unit opening stay clear; the sign is 3.3 units up.
+// Decorative only: no routing, location or label changes.
+{const W0=[-6.99,-97.01],W1=[1.39,-97.51],cx=(W0[0]+W1[0])/2,cz=(W0[1]+W1[1])/2,half=Math.hypot(W1[0]-W0[0],W1[1]-W0[1])/2;
+ const g=new THREE.Group();g.position.set(cx,0,cz);g.rotation.y=-Math.atan2(W1[1]-W0[1],W1[0]-W0[0]);groundStatic.add(g);
+ const m=(c,r=0.7,mt=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:mt});
+ const M={pillar:m(0x5aaee0),frame:m(0x2f6fb0),cream:m(0xf1e6cf),cap:m(0xe9eef2),iron:m(0x16181b,0.45,0.5),gold:m(0xc9a13e,0.35,0.85),lamp:m(0xfff4d6,0.4),red:m(0xc8282d)};
+ // the sign carries the real Dayananda Sagar Institutions logo: the same embedded image the sign-in card shows, drawn
+ // onto the sign once it has decoded (no redrawn emblem); the red name is set beside it
+ const signTex=canvasTex(1024,128,(c,w,h)=>{c.fillStyle='#f3e7cf';c.fillRect(0,0,w,h);
+  c.fillStyle='#c8282d';let fs=64;do{c.font=`bold ${fs}px Inter,Arial,sans-serif`;fs-=2;}while(c.measureText('Dayananda Sagar Institutions').width>w-180);
+  c.textBaseline='middle';c.textAlign='center';c.fillText('Dayananda Sagar Institutions',(150+w-16)/2,68);
+  const src=document.querySelector('img.auth-inst-logo')?.src;if(src){const im=new Image();im.onload=()=>{c.drawImage(im,18,6,116,116);signTex.needsUpdate=true;};im.src=src;}});
+ const dsceTex=canvasTex(128,48,(c,w,h)=>{c.fillStyle='#111';c.fillRect(0,0,w,h);c.fillStyle='#e3262b';c.font='bold 34px Inter,Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('DSCE',w/2,h/2+2);});
+ const add=(geo,mat,x,y,z,ry=0)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.rotation.y=ry;o.castShadow=true;o.receiveShadow=true;g.add(o);return o;};
+ const box=(w,h,d,mat,x,y,z,ry)=>add(new THREE.BoxGeometry(w,h,d),mat,x,y,z,ry);
+ const PX=half-0.3,PH=4.5,PW=0.6,SY=3.85,SH=1.1,SW=2*PX+PW;
+ [-PX,PX].forEach(x=>{box(PW,PH,PW,M.pillar,x,PH/2,0);box(PW+0.12,0.12,PW+0.12,M.cap,x,PH+0.06,0);box(PW+0.1,0.2,PW+0.1,M.cap,x,0.1,0);});
+ // overhead sign: blue frame, cream faces with the emblem and name on the outside (−z, street side) and inside
+ const IW=2*(PX-PW/2);box(IW,SH+0.16,0.34,M.frame,0,SY,0);   // board fits between the pillars' inner faces
+ [-1,1].forEach(s=>{const p=add(new THREE.PlaneGeometry(IW-0.16,SH-0.1),new THREE.MeshStandardMaterial({map:signTex,roughness:0.6}),0,SY,s*0.175,s<0?Math.PI:0);p.castShadow=false;});
+ // red DSCE plate on the right-hand pillar as seen from the street (local −x)
+ [-1,1].forEach(s=>add(new THREE.PlaneGeometry(0.56,0.21),new THREE.MeshBasicMaterial({map:dsceTex}),-PX,2.3,s*(PW/2+0.01),s<0?Math.PI:0));
+ // lamps on the inner faces of the pillars
+ [-1,1].forEach(s=>{box(0.06,0.06,0.3,M.iron,s*(PX-PW/2-0.08),2.8,-0.2);add(new THREE.SphereGeometry(0.12,10,8),M.lamp,s*(PX-PW/2-0.12),2.65,-0.36);});
+ // gate leaves: black bars with gold top rail and gold scroll arc, hinged at each pillar and swung open into the campus
+ const LW=PX-PW/2-0.05,leaf=()=>{const L=new THREE.Group(),bar=new THREE.BoxGeometry(0.05,1.7,0.05);
+  [[LW,0.08,0.08,LW/2,0.12],[LW,0.08,0.08,LW/2,1.0],[LW,0.1,0.1,LW/2,1.72]].forEach(([w,h,d,x,y],i)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),i===2?M.gold:M.iron);o.position.set(x,y,0);L.add(o);});
+  const n=Math.round(LW/0.2);for(let i=0;i<=n;i++){const o=new THREE.Mesh(bar,M.iron);o.position.set(i*LW/n,0.92,0);L.add(o);}
+  const arc=new THREE.Mesh(new THREE.TorusGeometry(LW*0.42,0.035,6,20,Math.PI),M.gold);arc.scale.y=0.4;arc.position.set(LW/2,1.76,0);L.add(arc);
+  for(let i=1;i<6;i++){const o=new THREE.Mesh(new THREE.SphereGeometry(0.06,8,6),M.gold);o.position.set(i*LW/6,1.0,0.05);L.add(o);}
+  L.traverse(o=>{if(o.isMesh)o.castShadow=true;});return L;};
+ [-1,1].forEach(s=>{const L=leaf();L.position.set(s*(PX-PW/2),0,0.15);L.rotation.y=s<0?-Math.PI/2+0.06:Math.PI/2-0.06+Math.PI;g.add(L);});
+ // roadside temple outside the gate (street side, local −z), to the right of the gate from the street (local −x), clear of the
+ // 2.4-wide road and the opening: a small shrine room with a dark doorway under a flared saffron-orange roof, and on top two
+ // golden vimanas (the larger on the right as seen from the street), each tiered with small figures, a bulbous dome and kalasha
+ // 2× its original size, in the wall bay just inside the gate on its west side (see GATE_TEMPLE): squared to the gate,
+ // facing into the campus, clear of the road
+ {const T=new THREE.Group();T.position.set(GATE_TEMPLE.pos[0],0,GATE_TEMPLE.pos[1]);T.rotation.y=GATE_TEMPLE.ry;T.scale.setScalar(2);groundStatic.add(T);
+  const gold=new THREE.MeshStandardMaterial({color:0xf2bd3c,roughness:0.35,metalness:0.25,emissive:0x5a3a00,emissiveIntensity:0.35}),goldDk=new THREE.MeshStandardMaterial({color:0xd99a22,roughness:0.4,metalness:0.25,emissive:0x4a2c00,emissiveIntensity:0.3}),orange=m(0xe2561a,0.7),wall=m(0xe8dcc4,0.85),plinth=m(0x9a958c,0.9),door=m(0x1d1915,0.9),rail=m(0x3a78c2,0.5,0.4);
+  const tb=(w,h,d,mt,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mt);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;T.add(o);return o;};
+  const tm=(geo,mt,x,y,z)=>{const o=new THREE.Mesh(geo,mt);o.position.set(x,y,z);o.castShadow=true;T.add(o);return o;};
+  tb(2.8,0.2,2.4,plinth,0,0.1,0);tb(2.2,1.5,1.8,wall,0,0.95,0);tb(1.0,1.15,0.06,door,0,0.8,0.91);tb(1.2,0.08,0.1,gold,0,1.42,0.92);
+  tm(new THREE.CylinderGeometry(1.25,2.05,0.42,4,1).rotateY(Math.PI/4).scale(1,1,0.86),orange,0,1.9,0);     // flared saffron roof
+  tb(2.3,0.1,1.9,goldDk,0,2.15,0);
+  for(let i=-3;i<=3;i++)tb(0.06,0.7,0.06,rail,i*0.38,0.55,1.55);[0.35,0.85].forEach(y=>tb(2.36,0.05,0.05,rail,0,y,1.55));   // blue railing in front
+  const vimana=(x,k)=>{let y=2.2;[[1.0,0.28],[0.82,0.26],[0.64,0.24]].forEach(([w,h],t)=>{tb(w*k,h*k,w*k,t%2?goldDk:gold,x,y+h*k/2,0);
+    const r=(w*k)/2-0.05;[[-1,-1],[1,-1],[-1,1],[1,1],[0,1],[0,-1],[1,0],[-1,0]].forEach(([a,b])=>tm(new THREE.SphereGeometry(0.055*k,6,5).scale(1,1.5,1),gold,x+a*r,y+h*k+0.07*k,b*r));y+=h*k;});
+   tm(new THREE.CylinderGeometry(0.2*k,0.26*k,0.16*k,12),goldDk,x,y+0.08*k,0);y+=0.16*k;
+   tm(new THREE.SphereGeometry(0.42*k,16,12).scale(1,0.9,1),gold,x,y+0.36*k,0);
+   tm(new THREE.SphereGeometry(0.1*k,10,8),gold,x,y+0.82*k,0);tm(new THREE.ConeGeometry(0.06*k,0.26*k,8),gold,x,y+1.02*k,0);};
+  vimana(0.5,1.0);vimana(-0.62,0.78);}
+}
 
 // Landmark fountain: moved with NRI Hostel to the pool beside Block 11 on the key map
 buildNRIFountain(CAMPUS.fountain[0],CAMPUS.fountain[1]);
@@ -3020,9 +3403,298 @@ function buildCampusBlock(name){
  G.traverse(o=>{if(o.isMesh)o.castShadow=true;});
  return G;
 }
+// Block 5, modelled on its photo: a round, three-storey red-brown brick building (not a long block), centred on its
+// key-map spot. The front-left of the drum is cut back into open bays with floor slabs, curved balcony railings and a
+// dark interior, split by a tan-brick pier with small square windows. The solid rest of the drum carries tan brick
+// bands, round porthole windows, a doorway and the blue "05" plate. Front = local +z, as for the other campus blocks.
+function buildBlock5(){
+ const row=B.find(r=>r[0]==='Block 5'),R=(row[4]*S-0.4)/2,H=row[5],fl=H/3,ri=2.3,D=Math.PI/180;
+ const brickTex=(cols,mortar,seed)=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
+  g.fillStyle=mortar;g.fillRect(0,0,128,128);let sd=seed;const r=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+  for(let y=0;y<8;y++)for(let x=-1;x<4;x++){g.fillStyle=cols[Math.floor(r()*cols.length)];g.fillRect(x*32+(y%2)*16+1,y*16+1,30,14);}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,rend.capabilities.getMaxAnisotropy());return t;};
+ const M=buildBlock5.mats||(buildBlock5.mats={
+  brick:new THREE.MeshStandardMaterial({map:brickTex(['#9c4a33','#a5523a','#8e4230','#b05e43','#93482f'],'#c09a84',77),roughness:0.9}),
+  tan:new THREE.MeshStandardMaterial({map:brickTex(['#c9a46c','#d3b07a','#bf975f','#cfa975'],'#e6d6bb',91),roughness:0.88}),
+  slab:new THREE.MeshStandardMaterial({color:0xbab3a6,roughness:0.85}),
+  dark:new THREE.MeshStandardMaterial({color:0x17191d,roughness:0.95}),
+  glass:new THREE.MeshStandardMaterial({color:0x1d262f,roughness:0.2,metalness:0.5}),
+  rail:new THREE.MeshStandardMaterial({color:0x3b4149,roughness:0.45,metalness:0.6}),
+  roof:new THREE.MeshStandardMaterial({color:0x6b7078,roughness:0.9}),
+  sign:new THREE.MeshBasicMaterial({map:canvasTex(64,64,(g,w,h)=>{g.fillStyle='#1d4f9c';g.fillRect(0,0,w,h);g.strokeStyle='#e8eef8';g.lineWidth=3;g.strokeRect(4,4,w-8,h-8);
+   g.fillStyle='#f8fafc';g.font='bold 30px Inter,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('05',w/2,h/2+1);})})});
+ // brick UVs in scene units (one 128 px tile = 1 unit, 8 courses): curved walls wrap by arc length, flat faces project by direction
+ const uvW=(geo,cyl)=>{if(geo.index)geo=geo.toNonIndexed();const p=geo.attributes.position,n=geo.attributes.normal,uv=new Float32Array(p.count*2);
+  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),ax=Math.abs(n.getX(i)),ay=Math.abs(n.getY(i)),az=Math.abs(n.getZ(i));
+   uv[2*i]=ay>0.7?x:cyl?Math.atan2(x,z)*R:az>=ax?x:z;uv[2*i+1]=ay>0.7?z:y;}
+  geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));return geo;};
+ const G=new THREE.Group(),mesh=(geo,mat,cyl)=>{const m=new THREE.Mesh(uvW(geo,cyl),mat);m.castShadow=m.receiveShadow=true;G.add(m);return m;};
+ // angle t: 0 = front (+z), positive towards +x; three.js cylinders use the same convention
+ const drum=(r,h,y,t0,t1,mat,open=false)=>mesh(new THREE.CylinderGeometry(r,r,h,Math.max(6,Math.round((t1-t0)/(6*D))),1,open,t0,t1-t0).translate(0,y+h/2,0),mat,true);
+ const radial=(t,w,h,y,r0,r1,mat)=>mesh(new THREE.BoxGeometry(w,h,r1-r0).translate(0,y+h/2,(r0+r1)/2).rotateY(t),mat);
+ const onWall=(t,w,h,y,mat,out=0.03)=>mesh(new THREE.BoxGeometry(w,h,0.06).translate(0,y,R+out).rotateY(t),mat);
+ const B0=-115*D,B1=-15*D,BM=-65*D;                       // open bays: front-left sector, tan pier in the middle
+ mesh(new THREE.CylinderGeometry(R+0.12,R+0.12,0.12,48).translate(0,0.06,0),M.slab,true);              // plinth
+ drum(R,H,0,B1,B0+2*Math.PI,M.brick);                                                                  // solid drum
+ drum(ri,H,0,0,2*Math.PI,M.dark);                                                                      // dark interior core
+ drum(R,0.5,H-0.5,B0,B1,M.brick);                                                                      // top beam over the bays
+ drum(R-0.15,0.06,H,0,2*Math.PI,M.roof);                                                               // roof
+ [[fl-0.11,0.22],[2*fl-0.11,0.22],[H-0.32,0.32]].forEach(([y,h])=>drum(R+0.04,h,y,B1-1*D,B0+2*Math.PI+1*D,M.tan,true));   // tan bands
+ drum(R+0.04,0.12,H-0.36,B0,B1,M.tan,true);                                                            // tan stripe on the beam
+ [B0,B1].forEach(t=>radial(t,0.6,H,0,ri,R+0.02,M.brick));radial(BM,1.1,H,0,ri,R+0.02,M.tan);          // piers
+ for(let f=0;f<3;f++)[0.5,1.0].forEach(dy=>onWall(BM,0.3,0.3,f*fl+dy,M.dark,0.05));                     // small square windows
+ for(let f=1;f<3;f++){drum(R,0.16,f*fl-0.08,B0,B1,M.slab);                                             // floor slabs
+  [[B0+0.3/R+0.02,BM-0.55/R-0.02],[BM+0.55/R+0.02,B1-0.3/R-0.02]].forEach(([t0,t1])=>{const y=f*fl+0.08,rr=R-0.12;
+   [[0.6,0.028],[0.34,0.02]].forEach(([dy,tube])=>mesh(new THREE.TorusGeometry(rr,tube,5,24,t1-t0).rotateX(-Math.PI/2).rotateY(t0-Math.PI/2).translate(0,y+dy,0),M.rail));
+   const n=Math.max(2,Math.round((t1-t0)*rr/0.7));for(let i=0;i<=n;i++){const t=t0+(t1-t0)*i/n;
+    mesh(new THREE.BoxGeometry(0.04,0.6,0.04).translate(Math.sin(t)*rr,y+0.3,Math.cos(t)*rr),M.rail);}});}
+ // round porthole windows: tan brick ring round dark glass, on the solid wall
+ [[40*D,3.2],[150*D,3.2],[-160*D,1.9]].forEach(([t,y])=>{
+  mesh(new THREE.TorusGeometry(0.66,0.13,8,28).translate(0,y,R+0.06).rotateY(t),M.tan);
+  mesh(new THREE.CircleGeometry(0.62,28).translate(0,y,R+0.03).rotateY(t),M.glass);});
+ // doorway with tan frame, the blue "05" plate beside it, and dark windows round the back
+ onWall(14*D,1.2,1.35,0.74,M.dark);onWall(14*D,1.5,0.14,1.48,M.tan,0.05);
+ [14*D-0.68/R,14*D+0.68/R].forEach(t=>onWall(t,0.08,1.4,0.75,M.tan,0.05));
+ const sg=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.5),M.sign);sg.position.set(0,2.25,R+0.07);
+ const sp=new THREE.Group();sp.rotation.y=-2*D;sp.add(sg);G.add(sp);
+ for(let f=0;f<3;f++)for(let t=75;t<=255;t+=30)if(!(f===2&&t===135)&&!(f===1&&t>=195&&t<=225))onWall(t*D,0.7,0.6,f*fl+fl*0.55,M.dark);
+ return G;
+}
+// Canteen: one-storey, cream plaster with a terracotta band and a clay-tile gable roof. Front (+z, towards its kerbside
+// stop): glazed double door under a canopy, CANTEEN board, windows. Rear service side: kitchen door and window, roof
+// exhaust stack, and a caged bank of red LPG cylinders on a pad with its gas line into the kitchen and a warning plate.
+function buildCanteen(){
+ const W=7.1,D=3.4,zc=-0.2,H=2.6,zf=zc+D/2,zb=zc-D/2;
+ const M=buildCanteen.mats||(buildCanteen.mats={
+  wall:new THREE.MeshStandardMaterial({color:0xeadfc4,roughness:0.85}),band:new THREE.MeshStandardMaterial({color:0xa8462c,roughness:0.8}),
+  roof:new THREE.MeshStandardMaterial({color:0xb4532f,roughness:0.75,flatShading:true}),glass:new THREE.MeshStandardMaterial({color:0x22384d,roughness:0.15,metalness:0.55}),
+  frame:new THREE.MeshStandardMaterial({color:0xf5f5f2,roughness:0.5}),base:new THREE.MeshStandardMaterial({color:0x8d8a84,roughness:0.9}),
+  metal:new THREE.MeshStandardMaterial({color:0x7b838c,roughness:0.45,metalness:0.6}),lpg:new THREE.MeshStandardMaterial({color:0xc62828,roughness:0.45,metalness:0.2}),
+  sign:new THREE.MeshBasicMaterial({map:canvasTex(256,48,(g,w,h)=>{g.fillStyle='#7a2416';g.fillRect(0,0,w,h);g.fillStyle='#fff6e0';g.font='bold 28px Inter,Arial,sans-serif';
+   g.textAlign='center';g.textBaseline='middle';g.fillText('CANTEEN',w/2,h/2+1);})}),
+  warn:new THREE.MeshBasicMaterial({map:canvasTex(64,48,(g,w,h)=>{g.fillStyle='#facc15';g.fillRect(0,0,w,h);g.fillStyle='#111';g.textAlign='center';
+   g.font='bold 16px Arial,sans-serif';g.fillText('LPG',w/2,21);g.font='bold 10px Arial,sans-serif';g.fillText('NO FLAME',w/2,37);})})});
+ const G=new THREE.Group(),box=(w,h,d,x,y,z,m,cast=true)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;G.add(o);return o;};
+ box(W+0.4,0.18,D+0.4,0,0.09,zc,M.base);box(W,H,D,0,0.18+H/2,zc,M.wall);
+ box(W+0.02,0.22,D+0.02,0,0.5,zc,M.band);box(W+0.04,0.12,D+0.04,0,0.18+H-0.06,zc,M.band);
+ {const rw=W+0.8,rd=D+0.9,rh=1.05,sh=new THREE.Shape([new THREE.Vector2(-rd/2,0),new THREE.Vector2(rd/2,0),new THREE.Vector2(0,rh)]);
+  const r=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:rw,bevelEnabled:false}).translate(0,0,-rw/2).rotateY(Math.PI/2),M.roof);
+  r.position.set(0,0.18+H,zc);r.castShadow=r.receiveShadow=true;G.add(r);}
+ // front: door, canopy, sign, windows
+ box(1.3,1.75,0.06,0,1.06,zf+0.03,M.glass);box(1.5,0.1,0.08,0,1.98,zf+0.04,M.frame);box(0.06,1.75,0.08,0,1.06,zf+0.05,M.frame);
+ [-0.71,0.71].forEach(x=>box(0.08,1.85,0.08,x,1.1,zf+0.04,M.frame));
+ box(2.2,0.1,1.0,0,2.25,zf+0.5,M.frame);[-1,1].forEach(sg=>box(0.08,2.07,0.08,sg*1.0,1.2,zf+0.95,M.metal));
+ const sg=new THREE.Mesh(new THREE.PlaneGeometry(2.4,0.42),M.sign);sg.position.set(0,2.52,zf+0.06);G.add(sg);
+ [-2.6,-1.6,1.6,2.6].forEach(x=>{box(0.8,0.9,0.06,x,1.45,zf+0.03,M.glass);box(0.92,0.08,0.1,x,0.96,zf+0.05,M.frame);box(0.92,0.06,0.08,x,1.93,zf+0.04,M.frame);box(0.05,0.9,0.08,x,1.45,zf+0.05,M.frame);});
+ [-1,1].forEach(sx=>[zc-0.7,zc+0.7].forEach(z=>{box(0.06,0.8,0.8,sx*(W/2+0.03),1.45,z,M.glass);box(0.08,0.06,0.92,sx*(W/2+0.04),1.02,z,M.frame);}));
+ // rear service side: kitchen door and window, exhaust stack through the roof
+ box(0.9,1.7,0.06,2.3,1.03,zb-0.03,M.metal);box(1.2,0.6,0.06,0.6,1.6,zb-0.03,M.glass);
+ box(0.5,0.9,0.5,1.4,0.18+H+0.85,zb+0.5,M.metal);box(0.64,0.08,0.64,1.4,0.18+H+1.34,zb+0.5,M.metal);
+ // LPG cylinder bank in an open steel cage on a concrete pad
+ {const cx=-2.3,cz=zb-0.55,cw=1.8,cd=0.6;
+  box(cw+0.2,0.1,cd+0.2,cx,0.05,cz,M.base);
+  const cyl=new THREE.CylinderGeometry(0.15,0.15,0.5,12),dome=new THREE.SphereGeometry(0.15,12,6,0,Math.PI*2,0,Math.PI/2),valve=new THREE.CylinderGeometry(0.04,0.04,0.1,6);
+  for(let i=0;i<4;i++){const x=cx-0.63+i*0.42;[[cyl,0.35,M.lpg],[dome,0.6,M.lpg],[valve,0.78,M.metal]].forEach(([gm,y,m])=>{const o=new THREE.Mesh(gm,m);o.position.set(x,y,cz);o.castShadow=true;o.receiveShadow=true;G.add(o);});}
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>box(0.05,1.1,0.05,cx+a*cw/2,0.6,cz+b*cd/2,M.metal));
+  [0.4,1.12].forEach(y=>{box(cw,0.03,0.03,cx,y,cz-cd/2,M.metal);box(0.03,0.03,cd,cx-cw/2,y,cz,M.metal);box(0.03,0.03,cd,cx+cw/2,y,cz,M.metal);});
+  box(cw+0.1,0.04,cd+0.1,cx,1.16,cz,M.metal);
+  for(let i=1;i<6;i++)box(0.02,1.05,0.02,cx-cw/2+i*cw/6,0.6,cz-cd/2,M.metal,false);
+  box(0.05,0.05,0.35,cx+0.5,1.0,zb-0.17,M.metal);
+  const wp=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.38),M.warn);wp.position.set(cx-0.4,1.55,zb-0.035);wp.rotation.y=Math.PI;G.add(wp);}
+ return G;
+}
+// ---- Photo-based models for Block 17, Block 22 and the Heritage Block. Each fills the same envelope the old fitted model
+// used (so position, footprint, scale and orientation stay as they were). Front = local +z, then ry turns it as before.
+// pbKit merges boxes per material so each building stays a handful of draw calls.
+function pbKit(){const parts=new Map();return{
+ add(m,w,h,d,x,y,z){let p=parts.get(m);if(!p)parts.set(m,p=[]);p.push([w,h,d,x,y,z]);},
+ flush(G){parts.forEach((p,m)=>{const o=new THREE.Mesh(cbMergeBoxes(p),m);o.castShadow=o.receiveShadow=true;G.add(o);});parts.clear();}};}
+// a flat panel facing +z (rotated by ry) whose texture repeats cols × rows times, e.g. a glass curtain wall grid
+function pbPanel(G,mat,w,h,x,y,z,ry=0,cols=1,rows=1){const g=new THREE.PlaneGeometry(w,h),uv=g.attributes.uv;
+ for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*cols,uv.getY(i)*rows);
+ const o=new THREE.Mesh(g,mat);o.position.set(x,y,z);o.rotation.y=ry;o.receiveShadow=true;G.add(o);return o;}
+const pbMats=()=>pbMats.m||(pbMats.m=(()=>{
+ const rep=t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;};
+ const brick=(cols,mortar,seed)=>rep(canvasTex(128,128,(g)=>{g.fillStyle=mortar;g.fillRect(0,0,128,128);let sd=seed;const r=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+  for(let y=0;y<8;y++)for(let x=-1;x<4;x++){g.fillStyle=cols[Math.floor(r()*cols.length)];g.fillRect(x*32+(y%2)*16+1,y*16+1,30,14);}}));
+ // curtain wall: one pane per repeat, thin dark mullions, a soft sky gradient so the glass reads as reflective blue
+ const pane=(top,bot,mull)=>rep(canvasTex(64,64,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,top);gr.addColorStop(1,bot);
+  g.fillStyle=gr;g.fillRect(0,0,w,h);g.fillStyle=mull;g.fillRect(0,0,w,3);g.fillRect(0,0,3,h);}));
+ const sign=(txt,bg,fg,w=256,h=48,font=24)=>new THREE.MeshBasicMaterial({map:canvasTex(w,h,(g,W,H)=>{g.fillStyle=bg;g.fillRect(0,0,W,H);g.strokeStyle=fg;g.lineWidth=2;g.strokeRect(3,3,W-6,H-6);
+  g.fillStyle=fg;g.font=`bold ${font}px Inter,Arial,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,W/2,H/2+1);})});
+ const bd=brick(['#5e2a24','#68322b','#522420','#6f3a30','#5a2822'],'#3b1d1a',149);bd.repeat.set(14,8);
+ const bk=brick(['#c08655','#b97b4b','#c98f5e','#ad7046','#c4895a'],'#d8b894',131);bk.repeat.set(10,7);
+ const panel=rep(canvasTex(64,64,(g,w,h)=>{g.fillStyle='#45201f';g.fillRect(0,0,w,h);g.fillStyle='#2c1414';g.fillRect(0,0,w,2);g.fillRect(0,0,2,h);}));panel.repeat.set(12,6);
+ // blue breeze-block jali: square tiles, each with a four-leaf opening
+ const jali=rep(canvasTex(64,64,(g,w,h)=>{g.fillStyle='#2f8fc0';g.fillRect(0,0,w,h);g.fillStyle='#e3eef2';
+  [[16,16],[48,16],[16,48],[48,48]].forEach(([x,y])=>{[[0,-6],[0,6],[-6,0],[6,0]].forEach(([dx,dy])=>{g.beginPath();g.arc(x+dx,y+dy,4.5,0,Math.PI*2);g.fill();});});}));
+ return{
+  brick:new THREE.MeshStandardMaterial({map:bk,roughness:0.9}),brickDk:new THREE.MeshStandardMaterial({map:bd,roughness:0.9}),
+  conc:new THREE.MeshStandardMaterial({color:0xd6d3cc,roughness:0.82}),concDk:new THREE.MeshStandardMaterial({color:0xa9a59c,roughness:0.85}),
+  glass:new THREE.MeshStandardMaterial({map:pane('#6fa6e0','#1f4f9a','#1a2633'),roughness:0.12,metalness:0.6}),
+  glassDk:new THREE.MeshStandardMaterial({map:pane('#2b4f78','#0f1f33','#0a0f16'),roughness:0.15,metalness:0.6}),
+  glassBody:new THREE.MeshStandardMaterial({color:0x2c5fa6,roughness:0.15,metalness:0.6}),
+  dark:new THREE.MeshStandardMaterial({color:0x1b2029,roughness:0.6,metalness:0.3}),
+  roof:new THREE.MeshStandardMaterial({color:0x8c8a85,roughness:0.92}),
+  white:new THREE.MeshStandardMaterial({color:0xf1f0ec,roughness:0.6}),
+  brown:new THREE.MeshStandardMaterial({color:0x6b3f2a,roughness:0.7}),
+  maroon:new THREE.MeshStandardMaterial({map:panel,roughness:0.9,metalness:0}),
+  cream:new THREE.MeshStandardMaterial({color:0xf0d27a,roughness:0.85}),creamLt:new THREE.MeshStandardMaterial({color:0xf5ecc8,roughness:0.85}),
+  stone:new THREE.MeshStandardMaterial({color:0xd8c9ab,roughness:0.85}),
+  sky:new THREE.MeshStandardMaterial({color:0x3fa3d6,roughness:0.7}),skyDk:new THREE.MeshStandardMaterial({color:0x2a7fb3,roughness:0.7}),
+  jali:new THREE.MeshStandardMaterial({map:jali,roughness:0.8}),
+  tealW:new THREE.MeshStandardMaterial({color:0x86bcc2,roughness:0.85}),tealDk:new THREE.MeshStandardMaterial({color:0x6aa5ad,roughness:0.85}),
+  glassLt:new THREE.MeshStandardMaterial({color:0xa9b3b5,roughness:0.12,metalness:0.55}),frame:new THREE.MeshStandardMaterial({color:0x17191c,roughness:0.5,metalness:0.3}),
+  jaliC:new THREE.MeshStandardMaterial({color:0xe9e1c9,roughness:0.85}),
+  teal:new THREE.MeshStandardMaterial({color:0x3e8f8a,roughness:0.6,metalness:0.3}),
+  s17:sign('ELECTRONICS BLOCK','#1d3f8f','#ffffff',256,40,22),p17:sign('17','#1d4f9c','#ffffff',64,64,34),
+  it17:sign('SCHOOL OF I.T. · BLOCK 17','#1d4f9c','#ffffff',256,48,18),p22:sign('22','#1d4f9c','#ffffff',64,64,34),it22:sign('BLOCK 22','#1d4f9c','#ffffff',128,36,18),
+  her:sign('HERITAGE BUILDING','#f4f6fa','#1d4f9c',256,48,22)};})());
+
+// Block 17. Front (photo "B17", the south side): four storeys of blue glass between pale concrete floor bands, a wide thin
+// roof eave, a projecting blue glass stair tower with the ELECTRONICS BLOCK board and a brown entrance canopy, and a stair
+// with white balustrades up to the raised entrance. Back (photo "b17 back"): buff brick with framed windows and a deep
+// coffered concrete porch on two brick piers over the entrance steps. The sides are restrained approximations.
+function buildBlock17(){
+ const M=pbMats(),G=new THREE.Group(),K=pbKit(),W=15.2,D=10.2,G0=1.5,FH=1.75,NF=4,H=G0+NF*FH+0.1,zf=D/2-0.4,zb=-D/2;
+ K.add(M.brick,W-0.6,H,D-0.4,0,H/2,-0.2);                                                      // brick core
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(W-0.8,0.14,D-0.6),M.roof);roof.position.set(0,H+0.07,-0.2);G.add(roof);
+ // front: floor bands wrapping onto the front part of the sides, columns, glass strips, dark recessed ground storey
+ K.add(M.dark,W-1.2,G0,0.06,0,G0/2,zf+0.03);
+ for(let f=0;f<=NF;f++){const y=G0+f*FH;
+  K.add(M.conc,W,0.3,1.0,0,y,zf+0.1);[-1,1].forEach(s=>K.add(M.conc,1.0,0.3,3.6,s*(W/2-0.2),y,zf-1.7));}
+ K.add(M.conc,W+1.4,0.32,2.8,0,H+0.3,zf-0.4);K.add(M.concDk,W+1.4,0.12,0.12,0,H+0.12,zf+0.95);      // roof eave + fascia lip
+ for(let f=0;f<NF;f++){const y=G0+f*FH+FH/2+0.15;
+  pbPanel(G,M.glass,W-0.7,FH-0.3,0,y,zf+0.03,0,10,1);
+  [-1,1].forEach(s=>pbPanel(G,M.glass,3.0,FH-0.3,s*(W/2-0.28),y,zf-1.8,s*Math.PI/2,2,1));}
+ for(let i=0;i<=8;i++){const x=-W/2+0.5+i*(W-1)/8;K.add(M.conc,0.26,H-G0,0.36,x,G0+(H-G0)/2,zf+0.02);
+  if(i%2===0)K.add(M.concDk,0.4,G0,0.4,x,G0/2,zf-0.3);}
+ // glass stair tower (right of centre) with sign, canopy, door and the "17" plate
+ const tx=2.6,tw=3.4,tz=zf+0.9;
+ K.add(M.glassBody,tw,H+0.3-0.6,1.4,tx,0.6+(H+0.3-0.6)/2,zf+0.2);
+ pbPanel(G,M.glass,tw,H-0.6,tx,0.6+(H-0.6)/2+0.15,tz+0.01,0,5,9);
+ [-1,1].forEach(s=>pbPanel(G,M.glass,1.4,H-0.6,tx+s*(tw/2+0.01),0.6+(H-0.6)/2+0.15,zf+0.2,s*Math.PI/2,2,9));
+ K.add(M.concDk,tw+0.1,0.14,1.5,tx,H+0.37,zf+0.2);
+ pbPanel(G,M.s17,4.4,0.55,tx-tw/2-2.4,G0+3*FH+1.42,zf+0.22);
+ K.add(M.brown,2.6,0.16,1.5,tx,2.25,tz+0.75);K.add(M.concDk,2.7,0.05,1.6,tx,2.35,tz+0.75);
+ K.add(M.dark,1.3,1.2,0.06,tx,1.6,tz+0.04);pbPanel(G,M.p17,0.42,0.42,tx-1.25,1.75,tz+0.03);
+ // raised landing and the stair running down to the right, white slatted balustrades on its outer side
+ const lz0=tz,lz1=tz+1.3,LH=1.0,lzc=(lz0+lz1)/2;
+ K.add(M.conc,2.4,LH,lz1-lz0,tx,LH/2,lzc);
+ for(let i=0;i<6;i++){const h=LH-(i+1)*0.155;K.add(M.conc,0.34,h,lz1-lz0,tx+1.37+i*0.34,h/2,lzc);}
+ K.add(M.white,2.4,0.06,0.06,tx,LH+0.85,lz1);K.add(M.white,0.06,0.06,lz1-lz0,tx-1.2,LH+0.85,lzc);
+ for(let i=0;i<5;i++)K.add(M.white,0.05,0.85,0.05,tx-1.2+i*0.6,LH+0.42,lz1);
+ {const run=6*0.34,rise=LH-0.155,len=Math.hypot(run,rise),a=Math.atan2(rise,run);
+  [0.85,0.45].forEach(dy=>{const r=new THREE.Mesh(new THREE.BoxGeometry(len,0.06,0.06),M.white);r.position.set(tx+1.2+run/2,LH-rise/2+dy,lz1);r.rotation.z=-a;r.castShadow=true;G.add(r);});
+  for(let i=0;i<=6;i++){const x=tx+1.2+i*0.34,y=LH-i*0.155;K.add(M.white,0.05,0.85,0.05,x,y+0.42,lz1);}}
+ // back: framed windows in the brick, coffered porch on brick piers, steps, blue board
+ for(let f=0;f<NF;f++){const y=G0+f*FH+FH/2+0.1;
+  for(let i=0;i<6;i++){const x=-W/2+1.5+i*(W-3)/5;if(f===0&&Math.abs(x)<3.2)continue;
+   K.add(M.dark,1.2,1.0,0.06,x,y,zb-0.01);K.add(M.concDk,1.4,0.12,0.2,x,y-0.56,zb-0.06);K.add(M.concDk,1.4,0.1,0.14,x,y+0.55,zb-0.04);}}
+ for(let f=1;f<=NF;f++)K.add(M.brick,W-0.6,0.18,0.18,0,G0+f*FH-0.15,zb-0.07);
+ K.add(M.dark,2.0,2.0,0.06,0,1.15,zb-0.01);
+ const pz=zb-1.0;
+ [-1,1].forEach(s=>K.add(M.brick,0.8,3.6,0.8,s*2.1,1.8,zb-1.55));
+ K.add(M.brick,5.6,0.5,2.0,0,3.85,pz);K.add(M.concDk,5.6,0.08,2.0,0,3.56,pz);
+ for(let i=-2;i<=2;i++)K.add(M.conc,0.1,0.22,1.9,i*1.1,3.43,pz);
+ for(let j=0;j<3;j++)K.add(M.conc,5.5,0.22,0.1,0,3.43,pz-0.9+j*0.9);
+ for(let i=0;i<4;i++)K.add(M.conc,3.4,0.6-i*0.15,0.36,0,(0.6-i*0.15)/2,zb-0.2-i*0.36);
+ pbPanel(G,M.it17,2.4,0.5,4.4,1.5,zb-0.8,Math.PI);K.add(M.concDk,0.08,1.3,0.08,4.4,0.65,zb-0.78);
+ pbPanel(G,M.p17,0.42,0.42,-1.4,2.3,zb-0.06,Math.PI);
+ // sides behind the glass bands: plain brick with small framed windows
+ [-1,1].forEach(s=>{for(let f=0;f<NF;f++)for(let i=0;i<3;i++){const z=zf-4.4-i*2.1,y=G0+f*FH+FH/2+0.1;
+  K.add(M.dark,0.06,0.9,1.0,s*(W/2-0.29),y,z);K.add(M.concDk,0.16,0.1,1.2,s*(W/2-0.26),y-0.5,z);}});
+ K.flush(G);G.children.forEach(o=>{o.position.z+=0.5;});   // clear of the Hospital Block behind
+ return G;
+}
+
+// Block 22, from its photo: a broad, asymmetric front. A reflective blue glass box (darker glass on the first floor, a
+// dark band above it) spans most of the front from a plain dark reddish-brown brick shaft on the left, and wraps round the
+// right-hand corner onto the brick side. Under the glass the ground floor is recessed and dark: a teal service gate, glazed
+// entrance doors, and the blue "22" plate on the brick pier at the right. Unseen sides and back stay simple brick with
+// rows of framed windows. Its front (+z) faces east, across the access road onto the garden lawn.
+function buildBlock22Glass(){
+ const M=pbMats(),G=new THREE.Group(),K=pbKit(),W=18,D=17,G0=1.6,FH=2.0,NF=4,H=G0+NF*FH,zf=D/2,x0=-W/2+3.6,x1=W/2,gw=x1-x0,gx=(x0+x1)/2,gd=2.4,GT=H+0.4;
+ K.add(M.brickDk,W,H,D-1.0,0,H/2,-0.5);                                                       // brick body
+ K.add(M.brickDk,3.6,GT,D-0.5,-W/2+1.8,GT/2,-0.25);K.add(M.concDk,3.7,0.14,D-0.4,-W/2+1.8,GT+0.07,-0.25);   // left shaft
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(W-4.2,0.12,D-1.6),M.roof);roof.position.set(1.8,H+0.06,-0.8);G.add(roof);
+ // glass box, held above the recessed ground floor
+ K.add(M.glassBody,gw,GT-G0,gd,gx,G0+(GT-G0)/2,zf-gd/2);K.add(M.concDk,gw+0.1,0.14,gd+0.1,gx,GT+0.07,zf-gd/2);
+ pbPanel(G,M.glassDk,gw,FH,gx,G0+FH/2,zf+0.01,0,12,2);
+ pbPanel(G,M.glass,gw,GT-G0-FH,gx,G0+FH+(GT-G0-FH)/2,zf+0.01,0,12,6);
+ K.add(M.dark,gw+0.02,0.14,0.04,gx,G0+FH,zf+0.03);
+ pbPanel(G,M.glassDk,gd,FH,x1+0.01,G0+FH/2,zf-gd/2,Math.PI/2,2,2);
+ pbPanel(G,M.glass,gd,GT-G0-FH,x1+0.01,G0+FH+(GT-G0-FH)/2,zf-gd/2,Math.PI/2,2,6);
+ pbPanel(G,M.glass,gd,GT-G0,x0-0.01,G0+(GT-G0)/2,zf-gd/2,-Math.PI/2,2,7);
+ // recessed ground floor under the glass
+ const rz=zf-0.9;
+ K.add(M.dark,gw-0.2,G0,0.08,gx,G0/2,rz);K.add(M.dark,gw,0.1,0.9,gx,G0-0.05,zf-0.45);
+ K.add(M.teal,1.6,1.45,0.06,x0+1.3,0.75,rz+0.06);
+ pbPanel(G,M.glassDk,2.4,1.4,gx+0.6,0.72,rz+0.06,0,3,1);
+ K.add(M.brickDk,1.1,G0,1.3,x1-0.55,G0/2,zf-0.65);pbPanel(G,M.p22,0.45,0.45,x1-0.55,1.15,zf+0.01);
+ pbPanel(G,M.it22,1.3,0.35,x1-2.2,0.55,zf-0.1);
+ K.add(M.concDk,gw+0.4,0.08,1.4,gx,0.04,zf-0.6);
+ // simple framed windows on the brick: right side behind the glass wrap, left side and back
+ for(let f=0;f<=NF;f++){const y=f===0?0.95:G0+(f-0.5)*FH+0.1,wh=f===0?0.9:1.1;
+  for(let i=0;i<4;i++){const z=zf-gd-1.2-i*3.1;K.add(M.dark,0.06,wh,1.0,W/2+0.01,y,z);K.add(M.concDk,0.14,0.1,1.2,W/2+0.04,y-wh/2-0.04,z);
+   K.add(M.dark,0.06,wh,1.0,-W/2-0.01,y,z+1.6);K.add(M.concDk,0.14,0.1,1.2,-W/2-0.04,y-wh/2-0.04,z+1.6);}
+  for(let i=0;i<5;i++){const x=-W/2+2+i*(W-4)/4;K.add(M.dark,1.1,wh,0.06,x,y,-D/2-0.01);K.add(M.concDk,1.3,0.1,0.14,x,y-wh/2-0.04,-D/2-0.04);}}
+ K.flush(G);return G;
+}
+
+// Heritage Block, from its photo: a long pale-yellow wing of open balcony bays (yellow parapets between cream columns and
+// white floor slabs) over a sky-blue ground storey, and a taller stone-clad entrance block with a blue breeze-block jali
+// panel, a window, a cantilevered entrance canopy with a blue fascia, blue-tiled ground floor round dark glazed doors and the
+// HERITAGE BUILDING board. The bust in front of it is a separate decorative landmark (see the statue in groundStatic).
+function buildHeritageBlock(){
+ const M=pbMats(),G=new THREE.Group(),K=pbKit(),W=23.5,D=7.4,G0=1.5,FH=1.5,NF=4,H=G0+NF*FH,zf=D/2,EW=7.6,xs=W/2-EW,wx=(-W/2+xs)/2,ww=xs+W/2;
+ // wing: core set back 0.9 behind the balcony line
+ K.add(M.cream,ww,H+0.5,D-0.9,wx,(H+0.5)/2,-0.45);
+ K.add(M.tealW,ww,G0,0.2,wx,G0/2,zf-0.7);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(W-0.4,0.12,D-1.2),M.roof);roof.position.set(0,H+0.5,-0.5);G.add(roof);
+ const nb=8,bw=ww/nb;
+ for(let f=0;f<=NF;f++){const y=G0+f*FH;K.add(M.creamLt,ww,0.2,0.95,wx,y-0.1,zf-0.45);}
+ for(let i=0;i<=nb;i++){const x=-W/2+i*bw;K.add(M.creamLt,0.32,H-G0+0.5,0.95,x+(i===0?0.16:i===nb?-0.16:0),G0+(H-G0+0.5)/2,zf-0.45);
+  K.add(M.tealDk,0.36,G0,0.36,x+(i===0?0.18:i===nb?-0.18:0),G0/2,zf-0.2);}
+ for(let f=0;f<NF;f++){const y=G0+f*FH;
+  K.add(M.cream,ww,0.75,0.14,wx,y+0.47,zf-0.07);                                   // balcony parapets
+  for(let i=0;i<nb;i++){const x=-W/2+(i+0.5)*bw;K.add(M.dark,0.8,1.2,0.06,x,y+0.75,-0.45+(D-0.9)/2+0.01);}}
+ for(let i=0;i<nb;i++){const x=-W/2+(i+0.5)*bw;if(i%2)K.add(M.dark,1.1,1.0,0.06,x,0.8,zf-0.59);}
+ K.add(M.cream,ww,0.5,0.2,wx,H+0.25,zf-0.1);                                         // top parapet
+ // entrance block: stone, taller, proud of the wing
+ const ex=xs+EW/2,ef=(D+0.3)/2,EH=H+1.0;
+ K.add(M.stone,EW,EH,D+0.3,ex,EH/2,0);
+ K.add(M.concDk,EW+0.1,0.2,D+0.4,ex,EH+0.1,0);
+ pbPanel(G,M.jali,3.2,3.0,ex+1.6,EH-2.4,ef+0.07,0,5,5);K.add(M.skyDk,3.5,3.3,0.06,ex+1.6,EH-2.4,ef+0.03);
+ K.add(M.dark,1.9,1.2,0.06,ex-1.9,EH-2.2,ef+0.03);K.add(M.white,2.1,0.1,0.16,ex-1.9,EH-2.85,ef+0.08);
+ // ground floor, from the entrance close-up: powder-teal plaster, glass walls of large panes in heavy black frames, a teal
+ // pier behind the bust, and over the right-hand glass a teal band with a row of cream breeze-block openings
+ const fz=ef+0.12,pierX=ex+0.15;
+ K.add(M.tealW,EW,2.95,0.12,ex,1.475,ef+0.06);K.add(M.tealW,0.95,2.95,0.3,pierX,1.475,ef+0.2);
+ const glassWall=(x0,x1,y0,y1,nc,nr)=>{const w=x1-x0,h=y1-y0,cx=(x0+x1)/2;K.add(M.glassLt,w,h,0.04,cx,y0+h/2,fz+0.02);
+  for(let i=0;i<=nc;i++)K.add(M.frame,0.08,h,0.08,x0+i*w/nc,y0+h/2,fz+0.05);
+  for(let j=0;j<=nr;j++)K.add(M.frame,w+0.08,0.08,0.08,cx,y0+j*h/nr,fz+0.05);};
+ glassWall(ex-EW/2+0.3,pierX-0.48,0.14,2.75,4,3);glassWall(pierX+0.48,ex+EW/2-0.3,0.14,1.95,3,2);
+ {const x0=pierX+0.48,x1=ex+EW/2-0.3,n=8,cw=(x1-x0)/n;
+  K.add(M.jaliC,x1-x0,0.42,0.04,(x0+x1)/2,2.38,fz+0.01);
+  for(let i=0;i<=n;i++)K.add(M.tealW,0.1,0.42,0.08,x0+i*cw,2.38,fz+0.04);
+  [2.17,2.59].forEach(y=>K.add(M.tealW,x1-x0,0.1,0.08,(x0+x1)/2,y,fz+0.04));
+  for(let i=0;i<n;i++)K.add(M.tealW,cw*0.45,0.07,0.08,x0+(i+0.5)*cw,2.38,fz+0.04);}
+ K.add(M.skyDk,EW-0.4,0.04,0.22,ex,0.14,fz+0.14);                                    // blue floor edging
+ const cz=ef+1.1;K.add(M.white,EW+1.0,0.3,2.2,ex-0.2,3.1,cz);K.add(M.sky,EW+1.1,0.42,0.1,ex-0.2,3.1,cz+1.11);
+ [-1,1].forEach(s=>K.add(M.sky,0.1,0.42,2.2,ex-0.2+s*(EW/2+0.55),3.1,cz));
+ K.add(M.concDk,EW+1.0,0.12,2.4,ex-0.2,0.06,ef+1.2);                                   // entrance pavement step
+ // HERITAGE BUILDING board on a blue post at the right of the canopy
+ K.add(M.sky,0.1,1.8,0.1,W/2+0.6,0.9,cz+0.9);pbPanel(G,M.her,1.7,0.42,W/2+0.6,1.75,cz+0.96,0);
+ K.flush(G);return G;
+}
 B.forEach(([n])=>{if(!MODELS[n]&&CAMPUS.newBuildings[n]){
  MODELS[n]={b:()=>buildCampusBlock(n),s:1,ry:0,proc:true};
  ROOF_KITS[n]=CAMPUS.newBuildings[n].style==='hostel'?['tanks','solar']:['tanks'];}});
+MODELS['Block 5'].b=buildBlock5;
+MODELS['Canteen']={b:buildCanteen,s:1,ry:0,proc:true};   // photo-based model instead of the generic block
+// photo-based replacements; ry is unchanged so each front still faces the same road
+MODELS['Block 17']={b:buildBlock17,s:1,ry:Math.PI/2,proc:true};MODELS['Block 22']={b:buildBlock22Glass,s:1,ry:-Math.PI/2,proc:true};MODELS['Heritage Block']={b:buildHeritageBlock,s:1,ry:0,proc:true};
 const incHighlightMap={},resolvedMarkerMap={};
 let selectedBuildingName=null;
 const selectionRingGroup=new THREE.Group();
@@ -3193,7 +3865,14 @@ CAMPUS.depots.map(([n,x,z])=>[n,x,z,DEPOT_COL[n]]).forEach(([n,x,z,col])=>{
  trim.rotation.x=-Math.PI/2;trim.position.set(x,0.11,z);scene.add(trim);
  byName[n]={pos:new THREE.Vector3(x,0,z-3)};
 });
-B.forEach(([n,x,y,w,h,ht,rot=0])=>{const [px,pz]=P(x,y);addApron(px,pz,w*S+2.4,h*S+2.4,rot);});
+// Block 5 is a round building (buildBlock5): a ring of paving just wider than the drum and a small pad at its door
+// replace the rectangle sized for the key-map footprint.
+const addRoundApron=(x,z,r,rot)=>{const g=new THREE.Group();g.position.set(x,0.024,z);g.rotation.y=rot;
+ const disc=new THREE.Mesh(new THREE.CircleGeometry(r+0.6,48),apronMat);disc.rotation.x=-Math.PI/2;g.add(disc);
+ const door=14*Math.PI/180,pad=new THREE.Mesh(new THREE.PlaneGeometry(2.0,1.4),apronMat);pad.rotation.set(-Math.PI/2,0,door);
+ pad.position.set(Math.sin(door)*(r+0.9),0,Math.cos(door)*(r+0.9));g.add(pad);
+ g.traverse(o=>{if(o.isMesh)o.receiveShadow=true;});scene.add(g);};
+B.forEach(([n,x,y,w,h,ht,rot=0])=>{const [px,pz]=P(x,y);if(n==='Block 5')addRoundApron(px,pz,(h*S-0.4)/2,rot);else addApron(px,pz,w*S+2.4,h*S+2.4,rot);});
 const sel=document.getElementById('loc');B.forEach(b=>sel.add(new Option(b[0],b[0])));
 
 // resources & dynamic fleet management (grounded cleanly on road surface)
@@ -3880,11 +4559,23 @@ const profName = document.getElementById('profName');
 const profSub = document.getElementById('profSub');
 const profSwitchBtn = document.getElementById('profSwitchBtn');
 
-function switchAuthTab(){
-  if(tabAdmin) tabAdmin.classList.add('on');
-  if(adminForm) adminForm.style.display = 'flex';
+const tabUser = document.getElementById('tabUser');
+const userPane = document.getElementById('userPane');
+const authTitleEl = document.querySelector('#authGateModal .auth-title');
+function switchAuthTab(mode){
+  const user = mode === 'user';
+  if(tabAdmin) tabAdmin.classList.toggle('on', !user);
+  if(tabUser) tabUser.classList.toggle('on', user);
+  if(adminForm) adminForm.style.display = user ? 'none' : 'flex';
+  if(userPane) userPane.style.display = user ? 'flex' : 'none';
+  if(authTitleEl) authTitleEl.textContent = user ? 'Campus User Sign-In' : 'Admin Command Sign-In';
+  const sub = document.querySelector('#authGateModal .auth-sub');
+  if(sub){ sub.dataset.admin = sub.dataset.admin || sub.textContent;
+    sub.textContent = user ? 'Sign in with your campus ID to report an incident. The admin reviews each report before dispatch.' : sub.dataset.admin; }
+  if(user && typeof userRefresh === 'function') userRefresh();
 }
 if(tabAdmin) tabAdmin.addEventListener('click', () => switchAuthTab('admin'));
+if(tabUser) tabUser.addEventListener('click', () => switchAuthTab('user'));
 
 // --- Active Observers Presence Channel in Top Bar ---
 const viewerPresencePill = document.getElementById('viewerPresencePill');
@@ -4083,6 +4774,50 @@ profSwitchBtn.addEventListener('click',adminLogout);
     {left:`${t.left+t.width/2}px`,top:`${t.top+t.height/2}px`,transform:`translate(-50%,-50%) scale(${s})`}],
     {duration:600,easing:'cubic-bezier(0.65,0,0.35,1)',fill:'forwards'}).finished;
   }).then(finish,finish);
+})();
+
+// User (campus member) sign-in and incident report, inside the login card. The user token is kept under its own
+// key and only ever sent to /api/reporter/* and /api/reports*; it never unlocks the dashboard (setAuthenticatedUser
+// is only called by the admin flow). User reports are stored as "pending approval" and dispatched after the admin's YES.
+const USER_TOKEN_KEY='qdo_user_session';
+const userTok=()=>{try{return sessionStorage.getItem(USER_TOKEN_KEY)}catch(e){return null}};
+const uEl=id=>document.getElementById(id);
+function userErr(m){const e=uEl('userError');e.textContent=m||'';e.style.display=m?'block':'none';}
+async function userApi(path,opts={}){
+ const h={'Content-Type':'application/json'};const t=userTok();if(t)h.Authorization=`Bearer ${t}`;
+ try{const r=await fetch(`${API_BASE}${path}`,{...opts,headers:h,signal:AbortSignal.timeout(8000)});let d={};try{d=await r.json()}catch(e){}
+  if(r.status===401&&t){try{sessionStorage.removeItem(USER_TOKEN_KEY)}catch(e){}userShow(null);}
+  return{ok:r.ok,status:r.status,d};}catch(e){return{ok:false,status:0,d:{message:'Server unreachable. Try again shortly.'}};}
+}
+function userShow(who){
+ uEl('userLoginForm').hidden=!!who;uEl('userReportForm').hidden=!who;userErr('');
+ if(who){uEl('userWho').textContent=`Signed in: ${who.name||who.id} (${who.role})`;userLoadMine();}
+}
+async function userLoadMine(){
+ const r=await userApi('/api/reports/mine');if(!r.ok)return;
+ uEl('userMine').innerHTML=(r.d.reports||[]).slice(0,20).map(x=>`<li><span>${escAuth(x.ref)} · ${escAuth(x.type)} · ${escAuth(x.location)}</span><span class="st ${escAuth(x.status)}">${escAuth(x.status_label)}</span></li>`).join('')||'<li style="color:#64748b">No reports yet.</li>';
+}
+async function userRefresh(){
+ if(!userTok())return userShow(null);
+ const r=await userApi('/api/reporter/session');r.d.authenticated?userShow(r.d):(sessionStorage.removeItem(USER_TOKEN_KEY),userShow(null));
+}
+(function initUserPane(){
+ const dl=uEl('uPlaces');if(dl&&typeof B!=='undefined')B.forEach(([n])=>{const o=document.createElement('option');o.value=n;dl.appendChild(o);});
+ uEl('userLoginForm').addEventListener('submit',async e=>{e.preventDefault();userErr('');
+  const id=uEl('uId').value.trim(),pw=uEl('uPw').value;if(!id||!pw)return userErr('Enter your campus ID and password.');
+  const b=uEl('btnUserLogin');b.disabled=true;
+  const r=await userApi('/api/reporter/login',{method:'POST',body:JSON.stringify({id,password:pw})});b.disabled=false;
+  if(!r.ok)return userErr(r.d.message||'Sign-in failed.');
+  try{sessionStorage.setItem(USER_TOKEN_KEY,r.d.token)}catch(e){}uEl('uPw').value='';userShow(r.d);});
+ uEl('userReportForm').addEventListener('submit',async e=>{e.preventDefault();userErr('');uEl('userOk').textContent='';
+  const loc=uEl('uLoc').value.trim();if(!loc)return userErr('Enter the location.');
+  const b=uEl('btnUserReport');b.disabled=true;
+  const r=await userApi('/api/reports',{method:'POST',body:JSON.stringify({location:loc,type:uEl('uType').value,
+   severity:+uEl('uSev').value,people:+uEl('uPpl').value,description:uEl('uDesc').value})});b.disabled=false;
+  if(!r.ok)return userErr(r.d.message||r.d.detail||'Could not submit the report.');
+  uEl('userOk').textContent=`Report ${r.d.report.ref} submitted: ${r.d.report.status_label}.`;uEl('uDesc').value='';userLoadMine();});
+ uEl('userLogout').addEventListener('click',async()=>{await userApi('/api/reporter/logout',{method:'POST'});
+  try{sessionStorage.removeItem(USER_TOKEN_KEY)}catch(e){}userShow(null);});
 })();
 
 // Called when an admin endpoint answers 401 (session expired or revoked on the server)
@@ -4323,6 +5058,7 @@ const OCCUPANCY={
  "Automobile Block":{base:290,type:"Automobile Engineering (Block 3)",icon:"⚙️"},
  "Block 22":{base:390,type:"Electronics & Instrumentation, Medical Electronics",icon:"🏢"},
  "Amenity Center":{base:420,type:"Convention & Facilities (Block 26, est.)",icon:"☕"},
+ "Canteen":{base:160,type:"Campus Canteen · kitchen with LPG cylinder bank",icon:"🍽️"},
  "Electronics Block":{base:560,type:"Electrical Engg, Biological Science (Block 7, est.)",icon:"⚡"},
  "Heritage Block":{base:210,type:"Admission, English & Foreign Languages (Block 1)",icon:"🏛️"},
  "Block 13":{base:340,type:"Arts, Science & Commerce, Fine Arts, Journalism",icon:"💻"},

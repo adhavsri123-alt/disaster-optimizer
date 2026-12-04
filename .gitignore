@@ -14,3 +14,7 @@ venv/
 .pytest_cache/
 .streamlit/secrets.toml
 data/responders.json
+data/reports.db
+data/reports.db-wal
+data/reports.db-shm
+data/reports.backup-*.db

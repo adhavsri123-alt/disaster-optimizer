@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QDO · Report an incident</title>
+<style>
+ :root{color-scheme:dark}
+ body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:#0b1220;color:#e2e8f0;display:flex;justify-content:center;padding:28px 14px}
+ main{width:100%;max-width:520px}
+ h1{font-size:20px;margin:0 0 4px}.sub{color:#94a3b8;font-size:13px;margin:0 0 18px}
+ .card{background:#111a2e;border:1px solid #1f2b44;border-radius:12px;padding:18px;margin-bottom:16px}
+ label{display:block;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#94a3b8;margin:12px 0 5px}
+ input,select,textarea{width:100%;box-sizing:border-box;background:#0b1220;border:1px solid #273553;border-radius:8px;color:#e2e8f0;padding:9px 10px;font:inherit}
+ textarea{min-height:70px;resize:vertical}.row{display:flex;gap:10px}.row>div{flex:1}
+ button{margin-top:16px;width:100%;padding:11px;border:0;border-radius:8px;background:#0284c7;color:#fff;font-weight:700;cursor:pointer}
+ button.link{background:none;color:#7dd3fc;width:auto;padding:0;margin:0;font-weight:600}
+ .msg{font-size:13px;margin-top:12px;min-height:18px}.err{color:#fca5a5}.ok{color:#86efac}
+ table{width:100%;border-collapse:collapse;font-size:12.5px}td,th{padding:6px 4px;border-bottom:1px solid #1f2b44;text-align:left}
+ .pill{display:inline-block;padding:2px 7px;border-radius:99px;font-size:11px;font-weight:700}
+ .pending_approval{background:#78350f;color:#fde68a}.approved{background:#14532d;color:#bbf7d0}.rejected{background:#3f3f46;color:#e4e4e7}
+ .hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+ <h1>Report a campus incident</h1>
+ <p class="sub">For verified DSCE students and staff. Every report is reviewed by the campus admin before any dispatch.</p>
+
+ <section id="loginCard" class="card">
+  <form id="loginForm">
+   <label for="uid">Campus ID (USN / staff ID)</label><input id="uid" autocomplete="username" required>
+   <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+   <button type="submit">Sign in</button>
+   <div id="loginMsg" class="msg"></div>
+  </form>
+ </section>
+
+ <section id="reportCard" class="card hidden">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+   <span id="who" style="font-size:13px;color:#94a3b8"></span><button class="link" id="logout" type="button">Sign out</button>
+  </div>
+  <form id="reportForm">
+   <label for="loc">Location</label><input id="loc" list="places" maxlength="80" required placeholder="e.g. Block 17">
+   <datalist id="places"></datalist>
+   <div class="row">
+    <div><label for="type">Type</label><select id="type"><option>Fire</option><option>Medical</option><option>Accident</option><option>Flood</option><option>Other</option></select></div>
+    <div><label for="sev">Severity (1-5)</label><input id="sev" type="number" min="1" max="5" value="3" required></div>
+    <div><label for="ppl">People affected</label><input id="ppl" type="number" min="0" max="5000" value="1" required></div>
+   </div>
+   <label for="desc">What happened? (optional)</label><textarea id="desc" maxlength="500"></textarea>
+   <button type="submit">Submit report</button>
+   <div id="repMsg" class="msg"></div>
+  </form>
+ </section>
+
+ <section id="mineCard" class="card hidden">
+  <strong style="font-size:14px">My reports</strong>
+  <table><thead><tr><th>ID</th><th>Incident</th><th>Status</th></tr></thead><tbody id="mine"></tbody></table>
+ </section>
+</main>
+<script>
+const PLACES=["Sagar Hospital","Block 17","Auditorium","Automobile Block","Block 22","Amenity Center","Electronics Block","Heritage Block","Block 13","Library Block","Management Block","NRI Hostel","Block 4","Block 5","Block 6A","Block 6B","Block 9","Block 10","Block 12","Block 14","Block 15","Block 16","Block 19","Block 24","Block 25","Ladies Hostel 1","Ladies Hostel 2","Ladies Hostel 3","Boys Hostel","Hospital Block","Canteen"];
+const $=id=>document.getElementById(id),KEY='qdo_reporter_token';
+PLACES.forEach(p=>{const o=document.createElement('option');o.value=p;$('places').appendChild(o);});
+const tok=()=>sessionStorage.getItem(KEY);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(path,opts={}){const h={'Content-Type':'application/json'};if(tok())h.Authorization='Bearer '+tok();
+ const r=await fetch(path,{...opts,headers:h});let d={};try{d=await r.json()}catch(e){}return{ok:r.ok,status:r.status,d};}
+function show(signedIn,who){$('loginCard').classList.toggle('hidden',signedIn);['reportCard','mineCard'].forEach(i=>$(i).classList.toggle('hidden',!signedIn));
+ if(signedIn){$('who').textContent=`Signed in: ${who.name||who.id} (${who.role})`;loadMine();}}
+async function loadMine(){const r=await api('/api/reports/mine');if(!r.ok)return;
+ $('mine').innerHTML=r.d.reports.map(x=>`<tr><td>${esc(x.ref)}</td><td>${esc(x.type)} · ${esc(x.location)}</td><td><span class="pill ${esc(x.status)}">${esc(x.status_label)}</span></td></tr>`).join('')||'<tr><td colspan="3" style="color:#64748b">No reports yet.</td></tr>';}
+$('loginForm').onsubmit=async e=>{e.preventDefault();$('loginMsg').textContent='';
+ const r=await api('/api/reporter/login',{method:'POST',body:JSON.stringify({id:$('uid').value,password:$('pw').value})});
+ if(!r.ok){$('loginMsg').className='msg err';$('loginMsg').textContent=r.d.message||'Sign-in failed.';return;}
+ sessionStorage.setItem(KEY,r.d.token);$('pw').value='';show(true,r.d);};
+$('logout').onclick=async()=>{await api('/api/reporter/logout',{method:'POST'});sessionStorage.removeItem(KEY);show(false);};
+$('reportForm').onsubmit=async e=>{e.preventDefault();const m=$('repMsg');m.textContent='Submitting…';m.className='msg';
+ const r=await api('/api/reports',{method:'POST',body:JSON.stringify({location:$('loc').value,type:$('type').value,severity:+$('sev').value,people:+$('ppl').value,description:$('desc').value})});
+ if(!r.ok){m.className='msg err';m.textContent=r.d.message||r.d.detail||'Could not submit.';if(r.status===401){sessionStorage.removeItem(KEY);show(false);}return;}
+ m.className='msg ok';m.textContent=`Report ${r.d.report.ref} submitted — ${r.d.report.status_label}.`;$('desc').value='';loadMine();};
+(async()=>{if(!tok())return show(false);const r=await api('/api/reporter/session');r.d.authenticated?show(true,r.d):(sessionStorage.removeItem(KEY),show(false));})();
+</script>
+</body>
+</html>

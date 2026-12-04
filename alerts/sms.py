@@ -11,6 +11,8 @@ Configuration is read from the project's .env file (never commit it):
   TRACCAR_CLOUD_TOKEN   optional token for the Traccar cloud service
   SMS_PROVIDER          optional: traccar_local | traccar_cloud | dryrun
                         (default: traccar_local if TRACCAR_SMS_TOKEN is set, else dryrun)
+  REPORT_ADMIN_LAST4    last 4 digits of the report approver's number (reports/service.py). That number only
+                        receives approval requests, so it is left out of the general incident alerts below.
 """
 
 from __future__ import annotations
@@ -47,6 +49,9 @@ def _load_env() -> None:
 def _config() -> Dict:
     _load_env()
     phones = [p.strip() for p in os.environ.get("ALERT_PHONES", "").split(",") if p.strip()]
+    approver = "".join(ch for ch in os.environ.get("REPORT_ADMIN_LAST4", "") if ch.isdigit())
+    if len(approver) == 4:   # the approver gets approval requests only, never general / dispatch alerts
+        phones = [p for p in phones if not "".join(ch for ch in p if ch.isdigit()).endswith(approver)]
     local_token = os.environ.get("TRACCAR_SMS_TOKEN", "").strip()
     cloud_token = os.environ.get("TRACCAR_CLOUD_TOKEN", "").strip()
     provider = os.environ.get("SMS_PROVIDER", "").strip().lower()
@@ -148,3 +153,25 @@ def send_alert(location: str, incident_type: str, severity, people) -> Dict:
         with _lock:   # allow an immediate retry after a total failure
             _recent.pop(key, None)
     return result
+
+
+def send_text(to: str, message: str) -> Dict:
+    """Send one SMS to one number through the configured gateway (same provider, client and hourly limit as
+    send_alert). Returns {status: sent|dry_run|failed, detail}; with SMS_PROVIDER=dryrun nothing is sent."""
+    cfg = _config()
+    if cfg["provider"] == "dryrun":
+        return {"status": "dry_run", "detail": "SMS_PROVIDER=dryrun: not sent"}
+    if not cfg["url"] or not cfg["token"]:
+        return {"status": "failed", "detail": f"{cfg['provider']}: gateway URL or token missing in .env"}
+    now = time.time()
+    with _lock:
+        _sent_times[:] = [t for t in _sent_times if now - t < 3600]
+        if len(_sent_times) >= MAX_PER_HOUR:
+            return {"status": "failed", "detail": f"rate limit: {MAX_PER_HOUR} SMS per hour reached"}
+    try:
+        reply = _post(cfg["url"], cfg["token"], to, message)
+    except Exception as exc:
+        return {"status": "failed", "detail": _describe(exc)}
+    with _lock:
+        _sent_times.append(time.time())
+    return {"status": "sent", "detail": reply[:120]}
