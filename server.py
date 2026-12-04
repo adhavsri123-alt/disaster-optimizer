@@ -9,6 +9,11 @@ Endpoints:
   POST /api/solve            – Run Greedy and/or QUBO solver on a given scenario
   POST /api/inject           – Inject a dynamic emergency into a running simulation
   GET  /api/health           – Health check
+  POST /api/auth/request-otp – Text a login code to a registered admin (auth/otp.py)
+  POST /api/auth/verify-otp  – Check the code and issue a bearer session token
+  GET  /api/auth/mode        – {otp: bool}; POST /api/auth/login – details-only sign-in while OTP_ENABLED=0
+  GET  /api/auth/session     – Current session;  POST /api/auth/logout – end it
+  POST /api/alert, /api/inject require an admin session (Authorization: Bearer <token>)
 
 Run:
     uvicorn server:app --reload --port 8000
@@ -20,7 +25,8 @@ import math
 import time
 from typing import Any, Dict, List, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -38,6 +44,7 @@ from optimization.baseline import GreedyBaselineSolver
 from optimization.solver import AllocationPlan
 from utils.explainability import generate_allocation_explanations
 from alerts import sms as sms_alerts
+from auth import otp as admin_otp
 
 try:
     from optimization.qubo import QUBOSolver
@@ -74,6 +81,18 @@ class SolveRequest(BaseModel):
     rescue_teams: Optional[int] = None
     medical_supplies: Optional[int] = None
     medical_personnel: Optional[int] = None
+
+
+class OtpRequest(BaseModel):
+    email: str = ""
+    callsign: str = ""
+    phone: str = ""
+
+
+class OtpVerify(BaseModel):
+    email: str = ""
+    callsign: str = ""
+    otp: str = ""
 
 
 class AlertRequest(BaseModel):
@@ -174,6 +193,74 @@ def _emergency_to_dict(em: Emergency) -> Dict:
 # Endpoints
 # ═══════════════════════════════════════════════════════════════════════════
 
+# ── Admin OTP login (auth/otp.py) ─────────────────────────────────────────────────────────────────
+
+def _bearer(request: Request) -> Optional[str]:
+    h = request.headers.get("authorization", "")
+    return h[7:].strip() if h.lower().startswith("bearer ") else None
+
+
+def require_admin(request: Request) -> Dict[str, Any]:
+    """Dependency for admin-only endpoints: a valid session token or 401."""
+    sess = admin_otp.get_session(_bearer(request))
+    if not sess:
+        raise HTTPException(status_code=401, detail="Admin sign-in required")
+    return sess
+
+
+def _otp_error(exc: "admin_otp.OtpError") -> JSONResponse:
+    headers = {"Retry-After": str(exc.data["retry_after"])} if "retry_after" in exc.data else None
+    return JSONResponse(status_code=exc.status, content=exc.payload(), headers=headers)
+
+
+@app.post("/api/auth/request-otp")
+def auth_request_otp(req: OtpRequest, request: Request):
+    ip = request.client.host if request.client else ""
+    try:
+        return admin_otp.request_otp(req.email, req.callsign, req.phone, ip)
+    except admin_otp.OtpError as exc:
+        return _otp_error(exc)
+
+
+@app.get("/api/auth/mode")
+def auth_mode():
+    """Whether sign-in needs an SMS code (OTP_ENABLED in .env)."""
+    return {"otp": admin_otp.enabled()}
+
+
+@app.post("/api/auth/login")
+def auth_direct_login(req: OtpRequest, request: Request):
+    """Sign-in with details only; available only while OTP_ENABLED=0."""
+    ip = request.client.host if request.client else ""
+    try:
+        return admin_otp.direct_login(req.email, req.callsign, req.phone, ip)
+    except admin_otp.OtpError as exc:
+        return _otp_error(exc)
+
+
+@app.post("/api/auth/verify-otp")
+def auth_verify_otp(req: OtpVerify):
+    try:
+        return admin_otp.verify_otp(req.email, req.callsign, req.otp)
+    except admin_otp.OtpError as exc:
+        return _otp_error(exc)
+
+
+@app.get("/api/auth/session")
+def auth_session(request: Request):
+    sess = admin_otp.get_session(_bearer(request))
+    if not sess:
+        return {"authenticated": False}
+    return {"authenticated": True, "callsign": sess["callsign"], "role": sess["role"],
+            "expires_at": int(sess["expires"])}
+
+
+@app.post("/api/auth/logout")
+def auth_logout(request: Request):
+    admin_otp.logout(_bearer(request))
+    return {"ok": True}
+
+
 @app.get("/api/health")
 def health():
     return {
@@ -182,11 +269,12 @@ def health():
         "locations": len(LOCATIONS),
         "scenarios": list(SCENARIO_REGISTRY.keys()),
         "sms_alerts": sms_alerts.status(),
+        "admin_login": {"otp": admin_otp.enabled(), "accounts_configured": admin_otp.configured()},
     }
 
 
 @app.post("/api/alert")
-def send_sms_alert(req: AlertRequest):
+def send_sms_alert(req: AlertRequest, _admin: Dict[str, Any] = Depends(require_admin)):
     """Send an SMS alert for a newly reported incident (see alerts/sms.py)."""
     return sms_alerts.send_alert(req.location, req.type, req.severity, req.people)
 
@@ -293,7 +381,7 @@ def solve(req: SolveRequest):
 
 
 @app.post("/api/inject")
-def inject_emergency(req: InjectRequest):
+def inject_emergency(req: InjectRequest, _admin: Dict[str, Any] = Depends(require_admin)):
     """
     Inject a dynamic emergency into a running scenario and re-solve with
     both Greedy and QUBO (if available).

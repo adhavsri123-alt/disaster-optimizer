@@ -75,13 +75,16 @@ def _message(location: str, incident_type: str, severity, people) -> str:
             f"Reported {time.strftime('%H:%M:%S')}.")
 
 
-def _post(url: str, token: str, to: str, message: str) -> None:
+def _post(url: str, token: str, to: str, message: str) -> str:
+    """POST one SMS to the gateway; returns "HTTP <status> <first 200 chars of the reply>" for diagnostics."""
     body = json.dumps({"to": to, "message": message}).encode("utf-8")
     req = urllib.request.Request(url, data=body, method="POST",
                                  headers={"Content-Type": "application/json", "Authorization": token})
     with urllib.request.urlopen(req, timeout=TIMEOUT_S) as resp:
         if resp.status >= 300:
             raise RuntimeError(f"gateway returned HTTP {resp.status}")
+        reply = resp.read(200).decode("utf-8", "replace").strip()
+        return f"HTTP {resp.status} {reply}".strip()
 
 
 def _describe(exc: Exception) -> str:
